@@ -40,7 +40,6 @@ void fragment() {
 shader = SubResource("Shader_no_signal")
 
 [node name="NoSignal" type="ColorRect"]
-z_index = 10
 material = SubResource("ShaderMaterial_no_signal")
 layout_mode = 0
 offset_left = -150.0

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FBECore.Audio;
 using Godot;
 using FileAccess = Godot.FileAccess;
 
@@ -9,6 +10,7 @@ public sealed partial class DogmaTvDeathRemnant : Node2D
 {
 	private const string TimelinePath = "res://FBE/animations/Dogma/dogma_tv_destroyed/timeline.json";
 	private const string ShaderPath = "res://FBE/materials/dogma.gdshader";
+	private const string DeathSoundPath = "res://FBE/audio/Dogma/DogmaTvBreak.wav";
 	private const float VisualScale = 4f;
 	private readonly List<Sprite2D> _sprites = [];
 	private readonly List<Texture2D[]> _frames = [];
@@ -17,6 +19,7 @@ public sealed partial class DogmaTvDeathRemnant : Node2D
 	private double _elapsed;
 	private int _frameIndex;
 	private int _effectFrame;
+	private bool _deathSoundPlayed;
 
 	public override void _Ready()
 	{
@@ -57,6 +60,8 @@ public sealed partial class DogmaTvDeathRemnant : Node2D
 			_frames.Add(textures.Select(texture => texture!).ToArray());
 			_materials.Add(material);
 		}
+
+		PlayDeathSoundEvent();
 	}
 
 	public override void _Process(double delta)
@@ -74,7 +79,20 @@ public sealed partial class DogmaTvDeathRemnant : Node2D
 				_sprites[index].Texture = _frames[index][_frameIndex];
 			foreach (var material in _materials)
 				material.SetShaderParameter("animation_frame", _effectFrame);
+			PlayDeathSoundEvent();
 		}
+	}
+
+	/// <summary>按原始 Destroyed 动画的 Shoot 事件帧播放电视破裂音效。</summary>
+	private void PlayDeathSoundEvent()
+	{
+		if (_deathSoundPlayed || _timeline == null ||
+		    !_timeline.Events.Any(animationEvent => animationEvent.Frame == _frameIndex &&
+		                                            animationEvent.Name.Equals("Shoot", StringComparison.OrdinalIgnoreCase)))
+			return;
+
+		_deathSoundPlayed = true;
+		FbeAudio.PlayOneShot(DeathSoundPath);
 	}
 
 	private sealed class DeathTimeline
@@ -84,7 +102,14 @@ public sealed partial class DogmaTvDeathRemnant : Node2D
 		public int FrameCount { get; init; }
 		public float OriginX { get; init; }
 		public float OriginY { get; init; }
+		public DeathEvent[] Events { get; init; } = [];
 		public DeathLayer[] Layers { get; init; } = [];
+	}
+
+	private sealed class DeathEvent
+	{
+		public string Name { get; init; } = string.Empty;
+		public int Frame { get; init; }
 	}
 
 	private sealed class DeathLayer

@@ -18,6 +18,20 @@ internal static class DogmaBattleAudio
 	private const string ThemePath = "res://FBE/audio/Dogma/LivingInTheLight.mp3";
 	private const string BrimstoneChargePath = "res://FBE/audio/Dogma/BrimstoneCharge.wav";
 	private const string BrimstoneLaserPath = "res://FBE/audio/Dogma/BrimstoneLaser.wav";
+	private const string StageTwoTransformPath = "res://FBE/audio/Dogma/AngelTransform.wav";
+	private const string StageTwoTransformEndPath = "res://FBE/audio/Dogma/AngelTransformEnd.wav";
+	private static readonly string[] StageOneTransitionStartPaths =
+	[
+		"res://FBE/audio/Dogma/DeathBurstSmall1.wav",
+		"res://FBE/audio/Dogma/DeathBurstSmall2.wav",
+		"res://FBE/audio/Dogma/DeathBurstSmall3.wav",
+	];
+	private static readonly string[] StageOneTransitionSplatPaths =
+	[
+		"res://FBE/audio/Dogma/MeatHeadShoot1.wav",
+		"res://FBE/audio/Dogma/MeatHeadShoot2.wav",
+		"res://FBE/audio/Dogma/MeatHeadShoot3.wav",
+	];
 	private static readonly string[] GodheadTearPaths =
 	[
 		"res://FBE/audio/Dogma/GodheadTear1.wav",
@@ -66,6 +80,29 @@ internal static class DogmaBattleAudio
 
 	/// <summary>硫磺火进入发射状态时的音效。</summary>
 	public static void PlayBrimstoneLaser() => PlayOneShotWhileActive(BrimstoneLaserPath);
+
+	/// <summary>一阶段死亡转场开始时随机播放一段小型爆裂声。</summary>
+	public static void PlayStageOneTransitionStart()
+	{
+		FbeAudio.PlayRandom(StageOneTransitionStartPaths);
+	}
+
+	/// <summary>一阶段沉到地面并压扁时随机播放一段血肉声。</summary>
+	public static void PlayStageOneTransitionSplat()
+	{
+		if (_active)
+			FbeAudio.PlayRandom(StageOneTransitionSplatPaths);
+	}
+
+	/// <summary>二阶段复活主体开始显现时的变身音效。</summary>
+	public static void PlayStageTwoTransform()
+	{
+		if (_active)
+			FbeAudio.PlayOneShot(StageTwoTransformPath, new AudioPlaybackOptions { Volume = 0.6f });
+	}
+
+	/// <summary>二阶段复活主体完成显现时的收尾音效。</summary>
+	public static void PlayStageTwoTransformEnd() => PlayOneShotWhileActive(StageTwoTransformEndPath);
 
 	/// <summary>Godhead 每一发射出时随机播放一段泪弹音效。</summary>
 	public static void PlayGodheadTear()

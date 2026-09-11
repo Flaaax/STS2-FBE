@@ -13,13 +13,17 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 {
 	private const float IntentGap = 40f;
 	private BakedAnmTimeline? _timeline;
+	private string _activeTimelinePath = string.Empty;
 	private readonly List<Sprite2D> _layerSprites = [];
 	private readonly List<Texture2D[]> _layerFrames = [];
 	private readonly List<ShaderMaterial> _layerMaterials = [];
 	private readonly Dictionary<string, (BakedAnmTimeline Timeline, List<Texture2D[]> Frames)> _timelineCache = [];
+	private Node2D? _visualRoot;
 	private double _elapsed;
 	private int _frameIndex;
 	private bool _isPlayingOneShot;
+	private bool _restoreIdleAfterOneShot;
+	private bool _isTimelinePaused;
 	private TaskCompletionSource<bool>? _oneShotCompletion;
 
 	protected abstract string TimelinePath { get; }
@@ -49,6 +53,11 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 		base._Process(delta);
 		if (_timeline == null)
 			return;
+		if (_isTimelinePaused)
+		{
+			UpdateLayerEffects(delta);
+			return;
+		}
 
 		_elapsed += delta;
 		var frameDuration = 1.0 / _timeline.Fps;
@@ -57,7 +66,11 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 			_elapsed -= frameDuration;
 			if (_isPlayingOneShot && _frameIndex >= _timeline.FrameCount - 1)
 			{
-				RestoreIdleTimeline();
+				_isPlayingOneShot = false;
+				if (_restoreIdleAfterOneShot)
+					RestoreIdleTimeline();
+				else
+					_isTimelinePaused = true;
 				_oneShotCompletion?.TrySetResult(true);
 				_oneShotCompletion = null;
 				break;
@@ -81,14 +94,38 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 	{
 	}
 
-	/// <summary>播放同图层结构的单次时间线，结束后自动回到默认 Idle。</summary>
+	/// <summary>在时间线到达由 ANM2 导出的事件帧时通知子类。</summary>
+	protected virtual void OnTimelineEvent(string timelinePath, string eventName, int frame)
+	{
+	}
+
+	/// <summary>播放单次时间线，结束后自动回到默认 Idle。</summary>
 	protected Task PlayOneShotAndReturnAsync(string timelinePath)
+	{
+		return PlayOneShotAsync(timelinePath, restoreIdle: true);
+	}
+
+	/// <summary>播放单次时间线并停在最后一帧。</summary>
+	protected Task PlayOneShotAndHoldAsync(string timelinePath)
+	{
+		return PlayOneShotAsync(timelinePath, restoreIdle: false);
+	}
+
+	/// <summary>仅隐藏动画贴图；意图、中心点和对话锚点保持可用。</summary>
+	protected void SetLayerVisualsVisible(bool visible)
+	{
+		if (_visualRoot != null)
+			_visualRoot.Visible = visible;
+	}
+
+	private Task PlayOneShotAsync(string timelinePath, bool restoreIdle)
 	{
 		if (!TryActivateTimeline(timelinePath))
 			return Task.CompletedTask;
 
 		_oneShotCompletion?.TrySetResult(false);
 		_isPlayingOneShot = true;
+		_restoreIdleAfterOneShot = restoreIdle;
 		_oneShotCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 		return _oneShotCompletion.Task;
 	}
@@ -98,39 +135,17 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 		if (!TryLoadTimeline(TimelinePath, out var timeline, out var frames))
 			return;
 		_timeline = timeline;
-		_layerFrames.AddRange(frames);
-
-		var visualRoot = new Node2D
+		_activeTimelinePath = TimelinePath;
+		_isTimelinePaused = false;
+		_visualRoot = new Node2D
 		{
 			Name = "Visuals",
 			UniqueNameInOwner = true,
 			TextureFilter = TextureFilterEnum.Nearest,
 			Scale = Vector2.One * VisualScale
 		};
-		AddOwnedChild(visualRoot);
-
-		for (var layerIndex = 0; layerIndex < _timeline.Layers.Length; layerIndex++)
-		{
-			var textures = _layerFrames[layerIndex];
-
-			var sprite = new Sprite2D
-			{
-				Name = $"Layer{layerIndex:D2}",
-				Centered = false,
-				Position = new Vector2(-_timeline.OriginX, -_timeline.OriginY) + SpriteOffset,
-				TextureFilter = TextureFilterEnum.Nearest,
-				Texture = textures[0]
-			};
-			var material = CreateLayerMaterial(layerIndex);
-			if (material != null)
-			{
-				sprite.Material = material;
-				_layerMaterials.Add(material);
-			}
-			visualRoot.AddChild(sprite);
-			sprite.Owner = this;
-			_layerSprites.Add(sprite);
-		}
+		AddOwnedChild(_visualRoot);
+		RebuildLayerSprites(_timeline, frames);
 
 		var bounds = _timeline.Bounds;
 		var boundsPosition = new Vector2(bounds.X - _timeline.OriginX, bounds.Y - _timeline.OriginY) * VisualScale;
@@ -164,24 +179,74 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 
 	private bool TryActivateTimeline(string timelinePath)
 	{
-		if (!TryLoadTimeline(timelinePath, out var timeline, out var frames) || frames.Count != _layerSprites.Count)
+		if (!TryLoadTimeline(timelinePath, out var timeline, out var frames))
 		{
-			GD.PushError($"[FBE][BakedAnm] Timeline layer structure does not match Idle: {timelinePath}");
 			return false;
 		}
 
 		_timeline = timeline;
-		_layerFrames.Clear();
-		_layerFrames.AddRange(frames);
+		_activeTimelinePath = timelinePath;
+		_isTimelinePaused = false;
+		if (frames.Count != _layerSprites.Count)
+			RebuildLayerSprites(timeline, frames);
+		else
+		{
+			_layerFrames.Clear();
+			_layerFrames.AddRange(frames);
+			UpdateLayerPositions(timeline);
+		}
 		_frameIndex = 0;
 		_elapsed = 0;
 		ApplyFrame(0);
 		return true;
 	}
 
+	private void RebuildLayerSprites(BakedAnmTimeline timeline, List<Texture2D[]> frames)
+	{
+		if (_visualRoot == null)
+			return;
+
+		foreach (var sprite in _layerSprites)
+		{
+			_visualRoot.RemoveChild(sprite);
+			sprite.QueueFree();
+		}
+		_layerSprites.Clear();
+		_layerMaterials.Clear();
+		_layerFrames.Clear();
+		_layerFrames.AddRange(frames);
+
+		for (var layerIndex = 0; layerIndex < timeline.Layers.Length; layerIndex++)
+		{
+			var sprite = new Sprite2D
+			{
+				Name = $"Layer{layerIndex:D2}",
+				Centered = false,
+				TextureFilter = TextureFilterEnum.Nearest,
+				Texture = frames[layerIndex][0]
+			};
+			var material = CreateLayerMaterial(layerIndex);
+			if (material != null)
+			{
+				sprite.Material = material;
+				_layerMaterials.Add(material);
+			}
+			_visualRoot.AddChild(sprite);
+			sprite.Owner = this;
+			_layerSprites.Add(sprite);
+		}
+		UpdateLayerPositions(timeline);
+	}
+
+	private void UpdateLayerPositions(BakedAnmTimeline timeline)
+	{
+		var position = new Vector2(-timeline.OriginX, -timeline.OriginY) + SpriteOffset;
+		foreach (var sprite in _layerSprites)
+			sprite.Position = position;
+	}
+
 	private void RestoreIdleTimeline()
 	{
-		_isPlayingOneShot = false;
 		if (!TryActivateTimeline(TimelinePath))
 			return;
 	}
@@ -240,6 +305,11 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 	{
 		for (var layerIndex = 0; layerIndex < _layerSprites.Count; layerIndex++)
 			_layerSprites[layerIndex].Texture = _layerFrames[layerIndex][frameIndex];
+		foreach (var animationEvent in _timeline?.Events ?? [])
+		{
+			if (animationEvent.Frame == frameIndex)
+				OnTimelineEvent(_activeTimelinePath, animationEvent.Name, frameIndex);
+		}
 	}
 
 	private void AddOwnedChild(Node node)
@@ -259,7 +329,14 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 		public float OriginX { get; init; }
 		public float OriginY { get; init; }
 		public BakedAnmBounds Bounds { get; init; } = new();
+		public BakedAnmEvent[] Events { get; init; } = [];
 		public BakedAnmLayer[] Layers { get; init; } = [];
+	}
+
+	private sealed class BakedAnmEvent
+	{
+		public string Name { get; init; } = string.Empty;
+		public int Frame { get; init; }
 	}
 
 	private sealed class BakedAnmBounds

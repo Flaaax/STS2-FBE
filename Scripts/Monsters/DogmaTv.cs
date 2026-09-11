@@ -1,5 +1,6 @@
 using FBE.Scripts.Afflictions;
 using FBE.Scripts.MonsterMoves.Intents;
+using FBE.Scripts.Patches;
 using FBE.Scripts.Powers;
 using FBE.Scripts.Visuals;
 using FBECore.Audio;
@@ -20,7 +21,7 @@ using STS2RitsuLib.Scaffolding.Content;
 
 namespace FBE.Scripts.Monsters;
 
-/// <summary>教条电视：维持教条存活，并在意图触发时侵蚀两张牌。</summary>
+/// <summary>教条电视：维持教条存活，并在意图触发时侵蚀抽牌堆与弃牌堆各两张牌。</summary>
 [RegisterMonster]
 public sealed class DogmaTv : ModMonsterTemplate
 {
@@ -55,10 +56,19 @@ public sealed class DogmaTv : ModMonsterTemplate
 		if (creature != Creature || wasRemovalPrevented)
 			return;
 
-		(NCombatRoom.Instance?.GetCreatureNode(Creature)?.Visuals as DogmaTvVisuals)?.SpawnDeathRemnant();
 		var dogma = CombatState.Enemies.FirstOrDefault(enemy => enemy.IsAlive && enemy.Monster is Dogma);
 		if (dogma != null)
 			await CreatureCmd.Kill(dogma, force: true);
+	}
+
+	public override Task BeforeDeath(Creature creature)
+	{
+		if (creature != Creature)
+			return Task.CompletedTask;
+
+		DogmaTvDeathScreenShakePatch.ClearPending();
+		(NCombatRoom.Instance?.GetCreatureNode(Creature)?.Visuals as DogmaTvVisuals)?.SpawnDeathRemnant();
+		return Task.CompletedTask;
 	}
 
 	private void AddRandomAfflictableCard(IEnumerable<CardModel> primaryPile, IEnumerable<CardModel> fallbackPile,
@@ -81,9 +91,11 @@ public sealed class DogmaTv : ModMonsterTemplate
 			if (state == null)
 				continue;
 
-			var pileTargets = new List<CardModel>(2);
-			AddRandomAfflictableCard(state.DrawPile.Cards, state.DiscardPile.Cards, pileTargets);
-			AddRandomAfflictableCard(state.DiscardPile.Cards, state.DrawPile.Cards, pileTargets);
+			var pileTargets = new List<CardModel>(4);
+			for (var index = 0; index < 2; index++)
+				AddRandomAfflictableCard(state.DrawPile.Cards, state.DiscardPile.Cards, pileTargets);
+			for (var index = 0; index < 2; index++)
+				AddRandomAfflictableCard(state.DiscardPile.Cards, state.DrawPile.Cards, pileTargets);
 			await CardCmd.AfflictAndPreview<NoSignal>(pileTargets, 1m);
 		}
 	}

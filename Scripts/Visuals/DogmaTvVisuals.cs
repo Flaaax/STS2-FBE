@@ -3,6 +3,7 @@ namespace FBE.Scripts.Visuals;
 /// <summary>教条电视的 Idle 形象；不包含原作的大光柱图层。</summary>
 public sealed partial class DogmaTvVisuals : DogmaEffectVisuals
 {
+	private bool _deathRemnantSpawned;
 	protected override string TimelinePath => "res://FBE/animations/Dogma/dogma_tv_idle/timeline.json";
 	protected override float VisualScale => 4f;
 	protected override float GlitchIntervalMin => 1.5f;
@@ -14,13 +15,19 @@ public sealed partial class DogmaTvVisuals : DogmaEffectVisuals
 	/// <summary>将死亡动画转交给独立节点，使电视实体移除后最后一帧仍留在房间内。</summary>
 	public void SpawnDeathRemnant()
 	{
+		if (_deathRemnantSpawned)
+			return;
+
 		var creatureNode = GetParent();
 		var container = creatureNode?.GetParent();
 		if (creatureNode == null || container == null)
 			return;
 
-		var remnant = new DogmaTvDeathRemnant { GlobalPosition = GlobalPosition };
+		_deathRemnantSpawned = true;
+		var globalPosition = GlobalPosition;
+		var remnant = new DogmaTvDeathRemnant();
 		container.AddChild(remnant);
+		remnant.GlobalPosition = globalPosition;
 		container.MoveChild(remnant, creatureNode.GetIndex());
 		Visible = false;
 	}
