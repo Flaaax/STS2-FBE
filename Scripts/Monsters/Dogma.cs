@@ -32,6 +32,8 @@ public sealed class Dogma : ModMonsterTemplate
 	private const int StageTwoHp = 300;
 	private const int StageTwoAttackDamage = 25;
 	private const int StageTwoSinkFrameCount = 82;
+	private const int FeatherAttackFrailAmount = 2;
+	private const int FeatherAttackSignalAddictionAmount = 1;
 	private const float AnmFramesPerSecond = 30f;
 	// Brimstone 于第 40 tick 射出、第 72 tick 进入压缩；5 发均匀落在完整光束时段内。
 	private static readonly int[] BrimstoneImpactTicks = [40, 46, 53, 59, 66];
@@ -39,6 +41,8 @@ public sealed class Dogma : ModMonsterTemplate
 	private static readonly int[] GodheadImpactTicks = [30, 47, 64];
 	// Scream 的 Shoot Trigger 位于原始 ANM2 的第 13 tick，代表哭喊发生。
 	private const int ScreamCryTick = 13;
+	// 二阶段羽毛攻击（SpreadAttack）的 Shoot Trigger 位于第 14 tick。
+	private const int FeatherAttackImpactTick = 14;
 	private MoveState _reviveState = null!;
 	public override int MinInitialHp => 1;
 	public override int MaxInitialHp => 1;
@@ -63,6 +67,8 @@ public sealed class Dogma : ModMonsterTemplate
 		};
 		var stageTwoAttack = new MoveState("STAGE_TWO_ATTACK", StageTwoAttack,
 			new SingleAttackIntent(StageTwoAttackDamage));
+		var featherAttack = new MoveState("FEATHER_ATTACK", FeatherAttack,
+			new DebuffIntent(), new CardDebuffIntent());
 		var brimstoneAttack = new MoveState("BRIMSTONE_ATTACK", BrimstoneAttack,
 			new MultiAttackIntent(BrimstoneAttackDamage, BrimstoneAttackRepeat));
 		var godheadAttack = new MoveState("GODHEAD_ATTACK", GodheadAttack,
@@ -72,9 +78,10 @@ public sealed class Dogma : ModMonsterTemplate
 		brimstoneAttack.FollowUpState = scream;
 		scream.FollowUpState = godheadAttack;
 		_reviveState.FollowUpState = stageTwoAttack;
-		stageTwoAttack.FollowUpState = stageTwoAttack;
+		stageTwoAttack.FollowUpState = featherAttack;
+		featherAttack.FollowUpState = stageTwoAttack;
 		return new MonsterMoveStateMachine(
-			[_reviveState, stageTwoAttack, godheadAttack, brimstoneAttack, scream], godheadAttack);
+			[_reviveState, stageTwoAttack, featherAttack, godheadAttack, brimstoneAttack, scream], godheadAttack);
 	}
 
 	/// <summary>一阶段死亡后播放下沉动作，并切换到下回合执行的复活动作。</summary>
@@ -107,6 +114,26 @@ public sealed class Dogma : ModMonsterTemplate
 	private Task StageTwoAttack(IReadOnlyList<Creature> targets)
 	{
 		return DamageCmd.Attack(StageTwoAttackDamage).FromMonster(this).WithNoAttackerAnim().Execute(null);
+	}
+
+	private async Task FeatherAttack(IReadOnlyList<Creature> targets)
+	{
+		var playback = PlayStageTwoFeatherAttackAnimation();
+		var animationStartedMsec = Time.GetTicksMsec();
+		await WaitUntilAnimationImpact(animationStartedMsec, FeatherAttackImpactTick);
+		await PowerCmd.Apply<FrailPower>(
+			new ThrowingPlayerChoiceContext(),
+			targets,
+			FeatherAttackFrailAmount,
+			Creature,
+			null);
+		await PowerCmd.Apply<SignalAddictionPower>(
+			new ThrowingPlayerChoiceContext(),
+			targets,
+			FeatherAttackSignalAddictionAmount,
+			Creature,
+			null);
+		await playback;
 	}
 
 	private async Task BrimstoneAttack(IReadOnlyList<Creature> targets)
@@ -211,6 +238,14 @@ public sealed class Dogma : ModMonsterTemplate
 			return visuals.PlayScreamAsync();
 
 		return CreatureCmd.TriggerAnim(Creature, "Scream", 57f / AnmFramesPerSecond);
+	}
+
+	private Task PlayStageTwoFeatherAttackAnimation()
+	{
+		if (NCombatRoom.Instance?.GetCreatureNode(Creature)?.Visuals is DogmaVisuals visuals)
+			return visuals.PlayStageTwoFeatherAttackAsync();
+
+		return CreatureCmd.TriggerAnim(Creature, "StageTwoFeatherAttack", 37f / AnmFramesPerSecond);
 	}
 
 	public override Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result,

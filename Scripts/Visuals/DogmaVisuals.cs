@@ -15,6 +15,7 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	private const string StageTwoSinkTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_sink/timeline.json";
 	private const string StageTwoAppearTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_appear/timeline.json";
 	private const string StageTwoIdleTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_idle/timeline.json";
+	private const string StageTwoFeatherAttackTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_feather_attack/timeline.json";
 	private bool _isStageTwo;
 	private bool _stageTwoHealthBarAdjusted;
 
@@ -33,7 +34,7 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	private static readonly Godot.Vector2 BrimstoneMouthInAnimationSpace = new(10f, -28.75f);
 	internal Godot.Vector2 BrimstoneBeamAnchor => (BrimstoneMouthInAnimationSpace + SpriteOffset) * VisualScale;
 
-	/// <summary>按两段独立时间线映射一阶段死亡与二阶段复活音效。</summary>
+	/// <summary>按时间线事件映射一阶段死亡、二阶段复活与羽毛攻击音效。</summary>
 	protected override void OnTimelineEvent(string timelinePath, string eventName, int frame)
 	{
 		if (timelinePath.Equals(StageTwoSinkTimelinePath, StringComparison.OrdinalIgnoreCase))
@@ -46,6 +47,10 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 		if (timelinePath.Equals(StageTwoAppearTimelinePath, StringComparison.OrdinalIgnoreCase) &&
 		    frame == 45 && eventName.Equals("Shoot", StringComparison.OrdinalIgnoreCase))
 			DogmaBattleAudio.PlayStageTwoTransformEnd();
+
+		if (timelinePath.Equals(StageTwoFeatherAttackTimelinePath, StringComparison.OrdinalIgnoreCase) &&
+		    eventName.Equals("Sound", StringComparison.OrdinalIgnoreCase))
+			DogmaBattleAudio.PlayFeatherAttack();
 	}
 
 	/// <summary>播放一阶段沉入地板的动作，结束后只隐藏贴图。</summary>
@@ -115,5 +120,11 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 		AddChild(beam);
 		beam.Start(EffectFrame, BrimstoneBeamAnchor);
 		return Task.WhenAll(bodyPlayback, beam.Playback);
+	}
+
+	/// <summary>播放二阶段羽毛攻击单次动作，并在结束后恢复 Idle。</summary>
+	public Task PlayStageTwoFeatherAttackAsync()
+	{
+		return PlayOneShotAndReturnAsync(StageTwoFeatherAttackTimelinePath);
 	}
 }

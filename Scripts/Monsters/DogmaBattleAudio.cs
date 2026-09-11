@@ -18,6 +18,8 @@ internal static class DogmaBattleAudio
 	private const string ThemePath = "res://FBE/audio/Dogma/LivingInTheLight.mp3";
 	private const string BrimstoneChargePath = "res://FBE/audio/Dogma/BrimstoneCharge.wav";
 	private const string BrimstoneLaserPath = "res://FBE/audio/Dogma/BrimstoneLaser.wav";
+	private const string FeatherAttackPath = "res://FBE/audio/Dogma/FeatherAttack.wav";
+	private const string ClickerStaticPath = "res://FBE/audio/Dogma/ClickerStatic.wav";
 	private const string StageTwoTransformPath = "res://FBE/audio/Dogma/AngelTransform.wav";
 	private const string StageTwoTransformEndPath = "res://FBE/audio/Dogma/AngelTransformEnd.wav";
 	private static readonly string[] StageOneTransitionStartPaths =
@@ -117,6 +119,12 @@ internal static class DogmaBattleAudio
 		if (_active)
 			FbeAudio.PlayRandom(ScreamPaths);
 	}
+
+	/// <summary>二阶段羽毛攻击的 Sound Trigger 音效。</summary>
+	public static void PlayFeatherAttack() => PlayOneShotWhileActive(FeatherAttackPath);
+
+	/// <summary>信号成瘾触发无信号侵蚀时的电视杂音。</summary>
+	public static void PlayClickerStatic() => PlayOneShotWhileActive(ClickerStaticPath);
 
 	private static void RegisterCleanup()
 	{

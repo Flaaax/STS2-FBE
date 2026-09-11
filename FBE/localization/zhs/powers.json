@@ -22,5 +22,7 @@
 	"FBE_POWER_DOGMA_POWER.title": "教条",
 	"FBE_POWER_DOGMA_POWER.smartDescription": "死亡时，在下个回合以[blue]300[/blue]点基础生命复活，并变得更强。",
 	"FBE_POWER_DOGMA_STRENGTH_POWER.title": "教条力量",
-	"FBE_POWER_DOGMA_STRENGTH_POWER.smartDescription": "回合结束时，获得[blue]{Amount}[/blue]点[gold]力量[/gold]。"
+	"FBE_POWER_DOGMA_STRENGTH_POWER.smartDescription": "回合结束时，获得[blue]{Amount}[/blue]点[gold]力量[/gold]。",
+	"FBE_POWER_SIGNAL_ADDICTION_POWER.title": "信号成瘾",
+	"FBE_POWER_SIGNAL_ADDICTION_POWER.smartDescription": "每回合抽到的前[blue]{Amount}[/blue]张牌会被侵蚀为[gold]无信号[/gold]。"
 }
