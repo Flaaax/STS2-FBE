@@ -8,6 +8,8 @@ namespace FBE.Scripts.Visuals;
 public sealed partial class DogmaVisuals : DogmaEffectVisuals
 {
 	private const float StageTwoHealthBarWidthMultiplier = 1.5f;
+	// 二阶段意图额外上移；需要继续调整时只改此数值（战斗场景像素）。
+	private const float StageTwoIntentUpwardOffset = 24f;
 	private const string StageOneIdleTimelinePath = "res://FBE/animations/Dogma/dogma_idle/timeline.json";
 	private const string GodheadAttackTimelinePath = "res://FBE/animations/Dogma/dogma_godhead_attack/timeline.json";
 	private const string BrimstoneAttackTimelinePath = "res://FBE/animations/Dogma/dogma_brimstone_attack/timeline.json";
@@ -16,8 +18,18 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	private const string StageTwoAppearTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_appear/timeline.json";
 	private const string StageTwoIdleTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_idle/timeline.json";
 	private const string StageTwoFeatherAttackTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_feather_attack/timeline.json";
+	private const string StageTwoDeathTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_death/timeline.json";
+	private const string StageTwoDeathFlashTimelinePath = "res://FBE/animations/Dogma/dogma_stage_two_death_flash/timeline.json";
+	private const int StageTwoDeathStaticStartFrame = 40;
+	private const int StageTwoDeathJingleFrame = 80;
+	private const int StageTwoDeathFrameCount = 141;
 	private bool _isStageTwo;
 	private bool _stageTwoHealthBarAdjusted;
+	private bool _stageTwoIntentAdjusted;
+	private bool _isStageTwoDeathStaticFading;
+	private double _stageTwoDeathStaticElapsed;
+	private bool _stageTwoDeathAudioFinished;
+	private DogmaDeathFullscreenFlash? _stageTwoDeathFlash;
 
 	protected override string TimelinePath => _isStageTwo ? StageTwoIdleTimelinePath : StageOneIdleTimelinePath;
 	protected override float VisualScale => 4f;
@@ -37,6 +49,22 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	/// <summary>按时间线事件映射一阶段死亡、二阶段复活与羽毛攻击音效。</summary>
 	protected override void OnTimelineEvent(string timelinePath, string eventName, int frame)
 	{
+		if (timelinePath.Equals(StageTwoDeathTimelinePath, StringComparison.OrdinalIgnoreCase))
+		{
+			if (frame == StageTwoDeathStaticStartFrame && eventName.Equals("Sound", StringComparison.OrdinalIgnoreCase))
+			{
+				_stageTwoDeathStaticElapsed = 0;
+				_isStageTwoDeathStaticFading = true;
+				DogmaBattleAudio.StartStageTwoDeathStatic();
+			}
+			else if (frame == StageTwoDeathJingleFrame && eventName.Equals("Shoot", StringComparison.OrdinalIgnoreCase))
+			{
+				PlayStageTwoDeathFullscreenFlash();
+				FinishStageTwoDeathAudio();
+			}
+			return;
+		}
+
 		if (timelinePath.Equals(StageTwoSinkTimelinePath, StringComparison.OrdinalIgnoreCase))
 		{
 			if (frame == 48 && eventName.Equals("Splat", StringComparison.OrdinalIgnoreCase))
@@ -53,6 +81,17 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 			DogmaBattleAudio.PlayFeatherAttack();
 	}
 
+	protected override void UpdateLayerEffects(double delta)
+	{
+		base.UpdateLayerEffects(delta);
+		if (!_isStageTwoDeathStaticFading)
+			return;
+
+		_stageTwoDeathStaticElapsed += delta;
+		var fadeDuration = (StageTwoDeathJingleFrame - StageTwoDeathStaticStartFrame) / 30f;
+		DogmaBattleAudio.SetStageTwoDeathStaticProgress((float)(_stageTwoDeathStaticElapsed / fadeDuration));
+	}
+
 	/// <summary>播放一阶段沉入地板的动作，结束后只隐藏贴图。</summary>
 	public async Task PlayStageTwoSinkAsync()
 	{
@@ -67,12 +106,26 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	public Task PlayStageTwoAppearAsync()
 	{
 		_isStageTwo = true;
+		MoveStageTwoIntentUpward();
 		ExpandStageTwoHealthBar();
 		SetLayerVisualsVisible(true);
 		var playback = PlayOneShotAndReturnAsync(StageTwoAppearTimelinePath);
 		// 原游戏在 Appear 第 0 帧由复活逻辑直接播放，不依赖第 21 帧的 Sound 事件。
 		DogmaBattleAudio.PlayStageTwoTransform();
 		return playback;
+	}
+
+	private void MoveStageTwoIntentUpward()
+	{
+		if (_stageTwoIntentAdjusted)
+			return;
+
+		var intentPosition = GetNodeOrNull<Marker2D>("%IntentPos");
+		if (intentPosition == null)
+			return;
+
+		_stageTwoIntentAdjusted = true;
+		intentPosition.Position += Vector2.Up * StageTwoIntentUpwardOffset;
 	}
 
 	/// <summary>只扩展二阶段血条及其名称、能力布局，不改变本体碰撞范围和意图锚点。</summary>
@@ -126,5 +179,36 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	public Task PlayStageTwoFeatherAttackAsync()
 	{
 		return PlayOneShotAndReturnAsync(StageTwoFeatherAttackTimelinePath);
+	}
+
+	/// <summary>播放二阶段最终死亡动作；收尾音效不作为战斗结算的等待条件。</summary>
+	public async Task PlayStageTwoDeathAsync()
+	{
+		_isStageTwoDeathStaticFading = false;
+		_stageTwoDeathStaticElapsed = 0;
+		_stageTwoDeathAudioFinished = false;
+		await PlayOneShotAndHoldAsync(StageTwoDeathTimelinePath);
+		FinishStageTwoDeathAudio();
+	}
+
+	private void FinishStageTwoDeathAudio()
+	{
+		if (_stageTwoDeathAudioFinished)
+			return;
+
+		_stageTwoDeathAudioFinished = true;
+		_isStageTwoDeathStaticFading = false;
+		DogmaBattleAudio.FinishStageTwoDeathAudio();
+	}
+
+	private void PlayStageTwoDeathFullscreenFlash()
+	{
+		if (_stageTwoDeathFlash != null && GodotObject.IsInstanceValid(_stageTwoDeathFlash))
+			return;
+
+		_stageTwoDeathFlash = new DogmaDeathFullscreenFlash(VisualScale, SpriteOffset);
+		AddChild(_stageTwoDeathFlash);
+		if (!_stageTwoDeathFlash.Start(StageTwoDeathFlashTimelinePath))
+			_stageTwoDeathFlash = null;
 	}
 }

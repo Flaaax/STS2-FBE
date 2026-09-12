@@ -27,6 +27,7 @@ public sealed class DogmaTv : ModMonsterTemplate
 {
 	private const float DeathAnimationSeconds = 16f / 30f;
 	private const string NoSignalSoundPath = "res://FBE/audio/Dogma/ClickerStatic.wav";
+	private MoveState _deadState = null!;
 	public override int MinInitialHp => 250;
 	public override int MaxInitialHp => 250;
 	public override bool HasDeathSfx => false;
@@ -39,9 +40,11 @@ public sealed class DogmaTv : ModMonsterTemplate
 	{
 		var noSignal = new MoveState("NO_SIGNAL", NoSignalMove, new NoSignalIntent());
 		var empowerDogma = new MoveState("EMPOWER_DOGMA", EmpowerDogmaMove, new BuffIntent());
+		_deadState = new MoveState("DEAD_MOVE", _ => Task.CompletedTask);
 		noSignal.FollowUpState = empowerDogma;
 		empowerDogma.FollowUpState = noSignal;
-		return new MonsterMoveStateMachine([noSignal, empowerDogma], noSignal);
+		_deadState.FollowUpState = _deadState;
+		return new MonsterMoveStateMachine([noSignal, empowerDogma, _deadState], noSignal);
 	}
 
 	public override async Task AfterAddedToRoom()
@@ -66,6 +69,8 @@ public sealed class DogmaTv : ModMonsterTemplate
 		if (creature != Creature)
 			return Task.CompletedTask;
 
+		// 结束回合可能与死亡流程并发；即使敌方循环已取得 TV，也只能执行这个空动作。
+		SetMoveImmediate(_deadState, forceTransition: true);
 		DogmaTvDeathScreenShakePatch.ClearPending();
 		(NCombatRoom.Instance?.GetCreatureNode(Creature)?.Visuals as DogmaTvVisuals)?.SpawnDeathRemnant();
 		return Task.CompletedTask;

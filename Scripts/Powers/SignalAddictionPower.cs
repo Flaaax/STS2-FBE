@@ -3,6 +3,7 @@ using FBE.Scripts.Monsters;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
@@ -31,7 +32,10 @@ public sealed class SignalAddictionPower : FBEPowerModel
 		ICombatState combatState)
 	{
 		if (side == Owner.Side && participants.Contains(Owner))
+		{
 			GetInternalData<Data>().ConvertedThisTurn = 0;
+			DogmaBattleAudio.PlayClickerStatic();
+		}
 		return Task.CompletedTask;
 	}
 
@@ -48,7 +52,6 @@ public sealed class SignalAddictionPower : FBEPowerModel
 			return;
 
 		NoSignal.CacheOverlayForCombat();
-		DogmaBattleAudio.PlayClickerStatic();
 		if (await CardCmd.Afflict<NoSignal>(card, 1m) != null)
 		{
 			data.ConvertedThisTurn++;

@@ -20,6 +20,9 @@ internal static class DogmaBattleAudio
 	private const string BrimstoneLaserPath = "res://FBE/audio/Dogma/BrimstoneLaser.wav";
 	private const string FeatherAttackPath = "res://FBE/audio/Dogma/FeatherAttack.wav";
 	private const string ClickerStaticPath = "res://FBE/audio/Dogma/ClickerStatic.wav";
+	private const string DeathStaticLoopKey = "fbe.dogma.stage_two_death_static";
+	private const string DeathStaticPath = "res://FBE/audio/Dogma/Static.ogg";
+	private const string DeathJinglePath = "res://FBE/audio/Dogma/StaticBossLightV2Jingle.ogg";
 	private const string StageTwoTransformPath = "res://FBE/audio/Dogma/AngelTransform.wav";
 	private const string StageTwoTransformEndPath = "res://FBE/audio/Dogma/AngelTransformEnd.wav";
 	private static readonly string[] StageOneTransitionStartPaths =
@@ -123,8 +126,37 @@ internal static class DogmaBattleAudio
 	/// <summary>二阶段羽毛攻击的 Sound Trigger 音效。</summary>
 	public static void PlayFeatherAttack() => PlayOneShotWhileActive(FeatherAttackPath);
 
-	/// <summary>信号成瘾触发无信号侵蚀时的电视杂音。</summary>
+	/// <summary>信号成瘾在玩家回合开始时播放的电视杂音。</summary>
 	public static void PlayClickerStatic() => PlayOneShotWhileActive(ClickerStaticPath);
+
+	/// <summary>二阶段死亡的杂音从 ANM2 Sound 事件开始，以低音量循环播放。</summary>
+	public static void StartStageTwoDeathStatic()
+	{
+		if (!_active)
+			return;
+
+		FbeAudio.PlayLoop(DeathStaticPath, new AudioLoopOptions
+		{
+			LoopKey = DeathStaticLoopKey,
+			Volume = 0.1f,
+			RestartIfAlreadyPlaying = true,
+		});
+	}
+
+	/// <summary>按死亡动画的剩余时长将循环杂音提升至标准音量。</summary>
+	public static void SetStageTwoDeathStaticProgress(float progress)
+	{
+		if (_active)
+			FbeAudio.SetLoopVolume(DeathStaticLoopKey, Mathf.Lerp(0.1f, 1f, Mathf.Clamp(progress, 0f, 1f)));
+	}
+
+	/// <summary>死亡动画结束时停止杂音并播放不阻塞结算的收尾音。</summary>
+	public static void FinishStageTwoDeathAudio()
+	{
+		FbeAudio.StopLoop(DeathStaticLoopKey);
+		if (_active)
+			FbeAudio.PlayOneShot(DeathJinglePath, new AudioPlaybackOptions { Volume = 1.2f });
+	}
 
 	private static void RegisterCleanup()
 	{
@@ -162,6 +194,7 @@ internal static class DogmaBattleAudio
 	{
 		UnregisterCleanup();
 		FbeAudio.StopLoop(ThemeLoopKey);
+		FbeAudio.StopLoop(DeathStaticLoopKey);
 
 		if (_gameBgmSuppressed)
 		{

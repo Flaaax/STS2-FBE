@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://a-hFGAAecd4"
-path="res://.godot/imported/FeatherAttack.wav-6b8638a740e59e136af7860e04b704df.sample"
+uid="uid://dun2jcee3nxt1"
+path="res://.godot/imported/FeatherAttack.wav-4cceeb42af328b42e3fbf8d0f92b76f5.sample"
 
 [deps]
 
 source_file="res://FBE/audio/Dogma/FeatherAttack.wav"
-dest_files=["res://.godot/imported/FeatherAttack.wav-6b8638a740e59e136af7860e04b704df.sample"]
+dest_files=["res://.godot/imported/FeatherAttack.wav-4cceeb42af328b42e3fbf8d0f92b76f5.sample"]
 
 [params]
 
