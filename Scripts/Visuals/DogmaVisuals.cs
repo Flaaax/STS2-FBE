@@ -11,6 +11,7 @@ namespace FBE.Scripts.Visuals;
 public sealed partial class DogmaVisuals : DogmaEffectVisuals
 {
 	private const float StageTwoHealthBarWidthMultiplier = 1.5f;
+	private const float StageTwoHitboxHeightMultiplier = 1.5f;
 	// 二阶段意图额外上移；需要继续调整时只改此数值（战斗场景像素）。
 	private const float StageTwoIntentUpwardOffset = 48f;
 	private const string StageOneIdleTimelinePath = "res://FBE/animations/Dogma/dogma_idle/timeline.json";
@@ -43,6 +44,8 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	private bool _stageTwoDeathAudioFinished;
 	private DogmaDeathFullscreenFlash? _stageTwoDeathFlash;
 	private DogmaNukeOrb? _stageTwoNukeOrb;
+	private bool _isRingRecoveryActive;
+	private Vector2 _ringRecoveryTargetPosition;
 	// 两个支持版本均通过此原版方法同步碰撞框、选择外框、血条、能力和意图布局。
 	private static readonly MethodInfo RefreshCreatureBoundsMethod =
 		typeof(NCreature).GetMethod("UpdateBounds", BindingFlags.Instance | BindingFlags.NonPublic,
@@ -107,6 +110,18 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 			StartStageTwoNukeOrb();
 	}
 
+	protected override void OnOneShotCompleted(string timelinePath)
+	{
+		if (!_isRingRecoveryActive ||
+		    !timelinePath.Equals(StageTwoRingEndTimelinePath, StringComparison.OrdinalIgnoreCase))
+			return;
+
+		var visualRoot = VisualRoot;
+		if (visualRoot != null && GodotObject.IsInstanceValid(visualRoot) && visualRoot.IsInsideTree())
+			visualRoot.GlobalPosition = _ringRecoveryTargetPosition;
+		_isRingRecoveryActive = false;
+	}
+
 	protected override void UpdateLayerEffects(double delta)
 	{
 		base.UpdateLayerEffects(delta);
@@ -154,22 +169,25 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 		intentPosition.Position += Vector2.Up * StageTwoIntentUpwardOffset;
 	}
 
-	/// <summary>以中心不变的方式扩展二阶段横向范围，并同步碰撞框、血条、能力和意图布局。</summary>
+	/// <summary>二阶段横向范围以中心扩展，高度以底边为锚点向上扩展，并同步相关战斗 UI。</summary>
 	private void ExpandStageTwoBounds()
 	{
 		if (_stageTwoBoundsAdjusted || GetParent() is not NCreature creatureNode)
 			return;
 
 		var hitbox = creatureNode.Hitbox;
-		if (hitbox == null || Bounds.Size.X <= 0f || hitbox.Size.X <= 0f)
+		if (hitbox == null || Bounds.Size.X <= 0f || Bounds.Size.Y <= 0f || hitbox.Size.X <= 0f)
 			return;
 
 		var padding = (24f - creatureNode.Entity.Monster?.HpBarSizeReduction).GetValueOrDefault();
 		var targetHitboxWidth = (hitbox.Size.X + padding) * StageTwoHealthBarWidthMultiplier - padding;
 		var targetBoundsWidth = Bounds.Size.X * targetHitboxWidth / hitbox.Size.X;
 		var boundsWidthIncrease = targetBoundsWidth - Bounds.Size.X;
+		var targetBoundsHeight = Bounds.Size.Y * StageTwoHitboxHeightMultiplier;
+		var boundsHeightIncrease = targetBoundsHeight - Bounds.Size.Y;
 		Bounds.Position -= Vector2.Right * boundsWidthIncrease * 0.5f;
-		Bounds.Size = new Vector2(targetBoundsWidth, Bounds.Size.Y);
+		Bounds.Position += Vector2.Up * boundsHeightIncrease;
+		Bounds.Size = new Vector2(targetBoundsWidth, targetBoundsHeight);
 		RefreshCreatureBoundsMethod.Invoke(creatureNode, [this]);
 		_stageTwoBoundsAdjusted = true;
 	}
@@ -243,7 +261,7 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	}
 
 	/// <summary>
-	/// 播放二阶段转圈的起手、三次左向穿越、减速归位和收尾。命中回调不等待伤害结算，
+	/// 播放二阶段转圈的起手、三次左向穿越，以及与减速归位末段同步的收尾。命中回调不等待伤害结算，
 	/// 使视觉运动始终维持恒定加速度；战斗模型负责按回调顺序结算伤害。
 	/// </summary>
 	public async Task PlayStageTwoRingAttackAsync(NCreature? target, Action<int> onImpact,
@@ -276,15 +294,11 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 
 			DogmaBattleAudio.EnterStageTwoSpinLoop();
 			await PlayRingMovementAsync(visualRoot, target, originalGlobalPosition, fastMode, onImpact, cancellationToken);
-
-			DogmaBattleAudio.StopStageTwoSpinAudio();
-			if (!TryPlayOneShotAsync(StageTwoRingEndTimelinePath, restoreIdle: true, out var endPlayback))
-				throw new InvalidOperationException("Dogma RingEnd timeline could not be started.");
-			await endPlayback.WaitAsync(cancellationToken);
 		}
 		finally
 		{
 			DogmaBattleAudio.StopStageTwoSpinAudio();
+			_isRingRecoveryActive = false;
 			if (GodotObject.IsInstanceValid(this) && IsInsideTree() &&
 			    GodotObject.IsInstanceValid(visualRoot) && visualRoot.IsInsideTree())
 			{
@@ -342,21 +356,30 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 	private async Task DecelerateToOriginalPosition(SceneTree tree, Node2D visualRoot, Vector2 originalGlobalPosition,
 		float initialSpeed, float elapsedBeforeReturn, CancellationToken cancellationToken)
 	{
+		if (!TryGetTimelinePlaybackDuration(StageTwoRingEndTimelinePath, out var recoveryDuration))
+			throw new InvalidOperationException("Dogma RingEnd timeline duration could not be read.");
+
 		var returnStart = visualRoot.GlobalPosition;
 		var distance = returnStart.X - originalGlobalPosition.X;
 		if (distance <= 0f || initialSpeed <= 0f)
 		{
 			visualRoot.GlobalPosition = originalGlobalPosition;
+			DogmaBattleAudio.StopStageTwoSpinAudio();
+			if (!TryStartRingRecovery(originalGlobalPosition, out var stationaryPlayback))
+				throw new InvalidOperationException("Dogma RingEnd timeline could not be started.");
+			await stationaryPlayback.WaitAsync(cancellationToken);
 			return;
 		}
 
 		var deceleration = initialSpeed * initialSpeed / (2f * distance);
 		var duration = initialSpeed / deceleration;
+		// 正常轨迹的最后 recoveryDuration 秒与 RingEnd 同步；若回程本身更短，则从回程起点开始同步。
+		var recoveryStartElapsed = MathF.Max(0f, duration - recoveryDuration);
 		var elapsed = 0f;
-		while (elapsed < duration)
+		while (elapsed < recoveryStartElapsed)
 		{
 			var delta = await WaitForMovementFrame(tree, visualRoot, cancellationToken);
-			elapsed = MathF.Min(duration, elapsed + delta);
+			elapsed = MathF.Min(recoveryStartElapsed, elapsed + delta);
 			if (elapsedBeforeReturn + elapsed > RingMovementTimeoutSeconds)
 				throw new TimeoutException("Dogma ring return exceeded its safety timeout.");
 
@@ -364,8 +387,40 @@ public sealed partial class DogmaVisuals : DogmaEffectVisuals
 			visualRoot.GlobalPosition = new Vector2(returnStart.X - travelled, originalGlobalPosition.Y);
 		}
 
-		// 消除逐帧计算产生的亚像素误差。
+		DogmaBattleAudio.StopStageTwoSpinAudio();
+		if (!TryStartRingRecovery(originalGlobalPosition, out var recoveryPlayback))
+			throw new InvalidOperationException("Dogma RingEnd timeline could not be started.");
+
+		var recoveryElapsed = 0f;
+		while (!recoveryPlayback.IsCompleted)
+		{
+			var delta = await WaitForMovementFrame(tree, visualRoot, cancellationToken);
+			if (recoveryPlayback.IsCompleted)
+				break;
+			recoveryElapsed = MathF.Min(recoveryDuration, recoveryElapsed + delta);
+			if (elapsedBeforeReturn + recoveryStartElapsed + recoveryElapsed > RingMovementTimeoutSeconds)
+				throw new TimeoutException("Dogma ring recovery exceeded its safety timeout.");
+
+			var recoveryProgress = recoveryDuration > 0f ? recoveryElapsed / recoveryDuration : 1f;
+			var motionElapsed = Mathf.Lerp(recoveryStartElapsed, duration, recoveryProgress);
+			var travelled = initialSpeed * motionElapsed - 0.5f * deceleration * motionElapsed * motionElapsed;
+			visualRoot.GlobalPosition = new Vector2(returnStart.X - travelled, originalGlobalPosition.Y);
+		}
+
+		// RingEnd 完成的这一游戏帧强制归位；二次曲线在终点的速度也恰好为零。
 		visualRoot.GlobalPosition = originalGlobalPosition;
+		await recoveryPlayback.WaitAsync(cancellationToken);
+	}
+
+	private bool TryStartRingRecovery(Vector2 targetPosition, out Task playback)
+	{
+		_ringRecoveryTargetPosition = targetPosition;
+		_isRingRecoveryActive = true;
+		if (TryPlayOneShotAsync(StageTwoRingEndTimelinePath, restoreIdle: true, out playback))
+			return true;
+
+		_isRingRecoveryActive = false;
+		return false;
 	}
 
 	private async Task<float> WaitForMovementFrame(SceneTree tree, Node2D visualRoot,

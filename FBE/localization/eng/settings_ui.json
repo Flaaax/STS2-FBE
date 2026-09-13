@@ -1,6 +1,8 @@
 {
   "FBE_SETTINGS_MOD_DISPLAY_NAME.title": "FBE",
   "FBE_SETTINGS_PAGE.title": "FBE Settings",
+  "FBE_SETTINGS_DEVELOPER.title": "Developer Mode",
+  "FBE_SETTINGS_DEVELOPER_MODE.title": "Enable Developer Mode",
   "FBE_SETTINGS_CONTENT_ACTIONS.title": "Bulk Content Actions",
   "FBE_SETTINGS_CONTENT_ACTIONS.description": "These actions save immediately and update the FBECore blacklist.",
   "FBE_SETTINGS_CONTENT_ACTIONS_ENABLE_ALL.title": "Enable All",

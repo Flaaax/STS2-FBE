@@ -68,7 +68,9 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 			_elapsed -= frameDuration;
 			if (_isPlayingOneShot && _frameIndex >= _timeline.FrameCount - 1)
 			{
+				var completedTimelinePath = _activeTimelinePath;
 				_isPlayingOneShot = false;
+				OnOneShotCompleted(completedTimelinePath);
 				if (_restoreIdleAfterOneShot)
 					RestoreIdleTimeline();
 				else
@@ -98,6 +100,11 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 
 	/// <summary>在时间线到达由 ANM2 导出的事件帧时通知子类。</summary>
 	protected virtual void OnTimelineEvent(string timelinePath, string eventName, int frame)
+	{
+	}
+
+	/// <summary>在单次时间线结束、切换回默认时间线之前通知子类。</summary>
+	protected virtual void OnOneShotCompleted(string timelinePath)
 	{
 	}
 
@@ -144,6 +151,20 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 		_oneShotCompletion = null;
 		_isPlayingOneShot = false;
 		_restoreIdleAfterOneShot = false;
+		return true;
+	}
+
+	/// <summary>取得时间线按当前播放器语义完整播放一次所需的秒数。</summary>
+	protected bool TryGetTimelinePlaybackDuration(string timelinePath, out float duration)
+	{
+		if (!TryLoadTimeline(timelinePath, out var timeline, out _))
+		{
+			duration = 0f;
+			return false;
+		}
+
+		// 第 0 帧会立即显示；播放器在经过 FrameCount 个 tick 后结束单次播放。
+		duration = (float)timeline.FrameCount / timeline.Fps;
 		return true;
 	}
 

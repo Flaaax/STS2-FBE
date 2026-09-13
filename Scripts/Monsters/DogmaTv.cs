@@ -26,6 +26,7 @@ namespace FBE.Scripts.Monsters;
 public sealed class DogmaTv : ModMonsterTemplate
 {
 	private const float DeathAnimationSeconds = 16f / 30f;
+	private const int InitialArtifactAmount = 2;
 	private const string NoSignalSoundPath = "res://FBE/audio/Dogma/ClickerStatic.wav";
 	private MoveState _deadState = null!;
 	public override int MinInitialHp => 250;
@@ -51,6 +52,8 @@ public sealed class DogmaTv : ModMonsterTemplate
 	{
 		await base.AfterAddedToRoom();
 		await PowerCmd.Apply<SignalSourcePower>(new ThrowingPlayerChoiceContext(), Creature, 1m, Creature, null);
+		await PowerCmd.Apply<ArtifactPower>(
+			new ThrowingPlayerChoiceContext(), Creature, InitialArtifactAmount, Creature, null);
 	}
 
 	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,

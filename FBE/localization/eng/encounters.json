@@ -1,4 +1,8 @@
 {
-	"FBE_ENCOUNTER_DOOR_MONSTER_ENCOUNTER.loss": "{character} was defeated by Guile.",
-	"FBE_ENCOUNTER_DOGMA_ENCOUNTER.loss": "{character} was consumed by Dogma."
+	"FBE_ENCOUNTER_DOOR_MONSTER_ENCOUNTER.title": "The Door",
+	"FBE_ENCOUNTER_DOOR_MONSTER_ENCOUNTER.loss": "{character} fell victim to deliberate game design.",
+	"FBE_ENCOUNTER_GUILE_ENCOUNTER.title": "Guile",
+	"FBE_ENCOUNTER_GUILE_ENCOUNTER.loss": "{character} was defeated by Boss Guile.",
+	"FBE_ENCOUNTER_DOGMA_ENCOUNTER.title": "Dogma",
+	"FBE_ENCOUNTER_DOGMA_ENCOUNTER.loss": "{character} got a little dizzy watching television."
 }

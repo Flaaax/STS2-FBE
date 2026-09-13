@@ -1,6 +1,8 @@
 {
 	"FBE_SETTINGS_MOD_DISPLAY_NAME.title": "FBE",
 	"FBE_SETTINGS_PAGE.title": "FBE 设置",
+	"FBE_SETTINGS_DEVELOPER.title": "开发者模式",
+	"FBE_SETTINGS_DEVELOPER_MODE.title": "启用开发者模式",
 	"FBE_SETTINGS_CONTENT_ACTIONS.title": "内容批量操作",
 	"FBE_SETTINGS_CONTENT_ACTIONS.description": "这些操作会立即保存并更新 FBECore 黑名单。",
 	"FBE_SETTINGS_CONTENT_ACTIONS_ENABLE_ALL.title": "全部启用",

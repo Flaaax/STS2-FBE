@@ -18,6 +18,11 @@ namespace FBE.Scripts.Config;
 public sealed class FBEConfigData
 {
 	/// <summary>
+	/// 预留的开发者开关；目前不影响内容生成。
+	/// </summary>
+	public bool DeveloperMode { get; set; }
+
+	/// <summary>
 	/// 键为“内容类别:模型 Entry”，不存在的项默认启用，以兼容新增内容前保存的旧配置。
 	/// </summary>
 	public Dictionary<string, bool>? ContentEnabled { get; set; } = new(StringComparer.Ordinal);
@@ -140,6 +145,13 @@ public static class FBEConfig
 				.WithTitle(Text("FBE_SETTINGS_PAGE.title", "FBE 设置"))
 				.WithModDisplayName(Text("FBE_SETTINGS_MOD_DISPLAY_NAME.title", "FBE"))
 				.WithVisibleOnHostSurfaces(ModSettingsHostSurface.MainMenu | ModSettingsHostSurface.RunPause);
+
+			page.AddSection("developer", section => section
+				.WithTitle(Text("FBE_SETTINGS_DEVELOPER.title", "开发者模式"))
+				.AddToggle(
+					"developer_mode",
+					Text("FBE_SETTINGS_DEVELOPER_MODE.title", "启用开发者模式"),
+					CreateDeveloperModeBinding()));
 
 			page.AddSection("content_actions", section => section
 				.WithTitle(Text("FBE_SETTINGS_CONTENT_ACTIONS.title", "内容批量操作"))
@@ -409,6 +421,16 @@ public static class FBEConfig
 				settings.ContentEnabled[option.StorageKey] = value;
 				ApplyContentBlacklist(settings);
 			});
+	}
+
+	private static ModSettingsValueBinding<FBEConfigData, bool> CreateDeveloperModeBinding()
+	{
+		return new ModSettingsValueBinding<FBEConfigData, bool>(
+			Entry.ModId,
+			DataKey,
+			SaveScope.Global,
+			static settings => settings.DeveloperMode,
+			static (settings, value) => settings.DeveloperMode = value);
 	}
 
 	private static bool IsContentEnabled(FBEConfigData settings, string storageKey)

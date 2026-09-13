@@ -37,7 +37,7 @@ public sealed class Dogma : ModMonsterTemplate
 	private const int StageOneHp = 999999999;
 	private const int StageTwoHp = 300;
 	private const int StageTwoNukeAttackDamage = 17;
-	private const int StageTwoNukeStrengthAmount = 2;
+	private const int StageTwoNukeStrengthAmount = 3;
 	private const int StageTwoSpinAttackDamage = 7;
 	private const int StageTwoSpinAttackRepeat = 3;
 	private const float StageTwoSpinAnimationTimeoutSeconds = 35f;
