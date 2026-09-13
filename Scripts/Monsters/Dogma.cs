@@ -26,22 +26,29 @@ namespace FBE.Scripts.Monsters;
 public sealed class Dogma : ModMonsterTemplate
 {
 	private const int BrimstoneAttackDamage = 2;
-	private const int BrimstoneAttackRepeat = 5;
+	private const int BrimstoneAttackRepeat = 6;
 	private const int GodheadAttackDamage = 6;
 	private const int GodheadAttackRepeat = 3;
 	private const int ScreamFrailAmount = 1;
+
 	private const int ScreamWeakAmount = 1;
+
+	// 与原版 Waterfall Giant 的无限生命阶段一致；界面使用无数字的无限符号显示。
+	private const int StageOneHp = 999999999;
 	private const int StageTwoHp = 300;
-	private const int StageTwoAttackDamage = 25;
+	private const int StageTwoNukeAttackDamage = 17;
+	private const int StageTwoNukeStrengthAmount = 2;
+	private const int StageTwoSpinAttackDamage = 7;
+	private const int StageTwoSpinAttackRepeat = 3;
+	private const float StageTwoSpinAnimationTimeoutSeconds = 35f;
 	private const int StageTwoSinkFrameCount = 82;
 	private const int StageTwoDeathFrameCount = 141;
-	private const int FeatherAttackFrailAmount = 2;
 	private const int FeatherAttackSignalAddictionAmount = 1;
 
 	private const float AnmFramesPerSecond = 30f;
 
-	// Brimstone 于第 40 tick 射出、第 72 tick 进入压缩；5 发均匀落在完整光束时段内。
-	private static readonly int[] BrimstoneImpactTicks = [40, 46, 53, 59, 66];
+	// Brimstone 于第 40 tick 射出、第 72 tick 进入压缩；6 发在原有 40..66 命中窗口内等距取整。
+	private static readonly int[] BrimstoneImpactTicks = [40, 45, 50, 56, 61, 66];
 
 	// GodheadShoot 的 EventId 0 分别位于拼接动作的第 30、47、64 个 30 FPS tick。
 	private static readonly int[] GodheadImpactTicks = [30, 47, 64];
@@ -55,17 +62,28 @@ public sealed class Dogma : ModMonsterTemplate
 	private MoveState _reviveState = null!;
 	private TaskCompletionSource<bool>? _stageOneTransitionReady;
 	private bool _isStageTwo;
+
 	private bool _isStageTwoDeathAnimating;
+
+	// 九亿生命必须在加入战斗后设置；若作为初始值参与多人倍率，原版转 int 时可能溢出。
 	public override int MinInitialHp => 1;
 	public override int MaxInitialHp => 1;
 	public override bool HasDeathSfx => false;
 	public override float DeathAnimLengthOverride => _isStageTwo ? StageTwoDeathFrameCount / AnmFramesPerSecond : 0f;
 
-	protected override NCreatureVisuals TryCreateCreatureVisuals() => new DogmaVisuals();
+	protected override NCreatureVisuals TryCreateCreatureVisuals()
+	{
+		// 在血条节点读取 Creature 前设置，避免首帧短暂显示九亿生命数字。
+		Creature.HpDisplay = _isStageTwo ? HpDisplay.Normal : HpDisplay.InfiniteWithoutNumbers;
+		return new DogmaVisuals();
+	}
 
 	public override async Task AfterAddedToRoom()
 	{
+		Creature.HpDisplay = _isStageTwo ? HpDisplay.Normal : HpDisplay.InfiniteWithoutNumbers;
 		await base.AfterAddedToRoom();
+		if (!_isStageTwo)
+			await CreatureCmd.SetMaxAndCurrentHp(Creature, StageOneHp);
 		DogmaBattleAudio.Start(CombatState.RunState.Act);
 		// 信号源副本只展示与电视的关系；实际保护由电视身上的同类能力执行。
 		await PowerCmd.Apply<SignalSourcePower>(new ThrowingPlayerChoiceContext(), Creature, 1m, Creature, null);
@@ -79,10 +97,12 @@ public sealed class Dogma : ModMonsterTemplate
 		{
 			MustPerformOnceBeforeTransitioning = true
 		};
-		var stageTwoAttack = new MoveState("STAGE_TWO_ATTACK", StageTwoAttack,
-			new SingleAttackIntent(StageTwoAttackDamage));
+		var stageTwoNukeAttack = new MoveState("STAGE_TWO_NUKE_ATTACK", StageTwoNukeAttack,
+			new SingleAttackIntent(StageTwoNukeAttackDamage), new BuffIntent());
 		var featherAttack = new MoveState("FEATHER_ATTACK", FeatherAttack,
-			new DebuffIntent(), new CardDebuffIntent());
+			new CardDebuffIntent());
+		var stageTwoSpinAttack = new MoveState("STAGE_TWO_SPIN_ATTACK", StageTwoSpinAttack,
+			new MultiAttackIntent(StageTwoSpinAttackDamage, StageTwoSpinAttackRepeat));
 		var brimstoneAttack = new MoveState("BRIMSTONE_ATTACK", BrimstoneAttack,
 			new MultiAttackIntent(BrimstoneAttackDamage, BrimstoneAttackRepeat));
 		var godheadAttack = new MoveState("GODHEAD_ATTACK", GodheadAttack,
@@ -92,11 +112,15 @@ public sealed class Dogma : ModMonsterTemplate
 		brimstoneAttack.FollowUpState = scream;
 		scream.FollowUpState = godheadAttack;
 		_stageOneTransitionState.FollowUpState = _reviveState;
-		_reviveState.FollowUpState = stageTwoAttack;
-		stageTwoAttack.FollowUpState = featherAttack;
-		featherAttack.FollowUpState = stageTwoAttack;
+		_reviveState.FollowUpState = stageTwoSpinAttack;
+		stageTwoNukeAttack.FollowUpState = featherAttack;
+		featherAttack.FollowUpState = stageTwoSpinAttack;
+		stageTwoSpinAttack.FollowUpState = stageTwoNukeAttack;
 		return new MonsterMoveStateMachine(
-			[_stageOneTransitionState, _reviveState, stageTwoAttack, featherAttack, godheadAttack, brimstoneAttack, scream],
+			[
+				_stageOneTransitionState, _reviveState, stageTwoNukeAttack, featherAttack, stageTwoSpinAttack,
+				godheadAttack, brimstoneAttack, scream
+			],
 			godheadAttack);
 	}
 
@@ -126,6 +150,7 @@ public sealed class Dogma : ModMonsterTemplate
 	private async Task ReviveMove(IReadOnlyList<Creature> targets)
 	{
 		_isStageTwo = true;
+		Creature.HpDisplay = HpDisplay.Normal;
 		var scaledHp = Creature.ScaleHpForMultiplayer(
 			StageTwoHp,
 			CombatState.Encounter,
@@ -141,10 +166,15 @@ public sealed class Dogma : ModMonsterTemplate
 		await PowerCmd.Remove<DogmaPower>(Creature);
 	}
 
-	public override Task BeforeDeath(Creature creature)
+	public override async Task BeforeDeath(Creature creature)
 	{
 		if (creature != Creature)
-			return Task.CompletedTask;
+			return;
+
+		// 正常流程由电视先死再强杀教条；若任何其它效果令教条先死，立即反向清除电视。
+		var television = CombatState.Enemies.FirstOrDefault(enemy => enemy.IsAlive && enemy.Monster is DogmaTv);
+		if (television != null)
+			await CreatureCmd.Kill(television, force: true);
 
 		if (!_isStageTwo)
 		{
@@ -153,7 +183,7 @@ public sealed class Dogma : ModMonsterTemplate
 				TaskCreationOptions.RunContinuationsAsynchronously);
 			// 防止提前结束回合时，敌方循环执行死亡前遗留的攻击意图。
 			SetMoveImmediate(_stageOneTransitionState, forceTransition: true);
-			return Task.CompletedTask;
+			return;
 		}
 
 		_isStageTwoDeathAnimating = true;
@@ -162,8 +192,7 @@ public sealed class Dogma : ModMonsterTemplate
 		var playback = NCombatRoom.Instance?.GetCreatureNode(Creature)?.Visuals is DogmaVisuals visuals
 			? visuals.PlayStageTwoDeathAsync()
 			: Cmd.Wait(StageTwoDeathFrameCount / AnmFramesPerSecond);
-		TaskHelper.RunSafely(CompleteStageTwoDeathAfterAnimation(playback));
-		return Task.CompletedTask;
+		_ = TaskHelper.RunSafely(CompleteStageTwoDeathAfterAnimation(playback));
 	}
 
 	public override bool ShouldCreatureBeRemovedFromCombatAfterDeath(Creature creature) =>
@@ -179,22 +208,148 @@ public sealed class Dogma : ModMonsterTemplate
 		await CombatManager.Instance.CheckWinCondition();
 	}
 
-	private Task StageTwoAttack(IReadOnlyList<Creature> targets)
+	private async Task StageTwoNukeAttack(IReadOnlyList<Creature> targets)
 	{
-		return DamageCmd.Attack(StageTwoAttackDamage).FromMonster(this).WithNoAttackerAnim().Execute(null);
+		var impactSignal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+		Task? visualPlayback = null;
+		var damageResolved = false;
+
+		if (NCombatRoom.Instance?.GetCreatureNode(Creature)?.Visuals is DogmaVisuals visuals)
+		{
+			try
+			{
+				visualPlayback = visuals.PlayStageTwoNukeAttackAsync(() => impactSignal.TrySetResult(true));
+			}
+			catch (Exception exception)
+			{
+				LogStageTwoNukeVisualFailure(exception);
+			}
+
+			if (visualPlayback != null)
+			{
+				await Task.WhenAny(impactSignal.Task, visualPlayback);
+				if (impactSignal.Task.IsCompletedSuccessfully && CanFinishStageTwoNukeAttack())
+				{
+					// 伤害异常沿用游戏原生错误路径，不能作为视觉故障被捕获后重复结算。
+					await ResolveStageTwoNukeHit();
+					damageResolved = true;
+				}
+
+				try
+				{
+					await visualPlayback;
+				}
+				catch (Exception exception)
+				{
+					LogStageTwoNukeVisualFailure(exception);
+				}
+			}
+		}
+
+		if (!damageResolved && CanFinishStageTwoNukeAttack())
+			await ResolveStageTwoNukeHit();
 	}
+
+	private async Task ResolveStageTwoNukeHit()
+	{
+		DogmaBattleAudio.PlayStageTwoLightRayFire();
+		await DamageCmd.Attack(StageTwoNukeAttackDamage).FromMonster(this).WithNoAttackerAnim().Execute(null);
+		await PowerCmd.Apply<StrengthPower>(
+			new ThrowingPlayerChoiceContext(), Creature, StageTwoNukeStrengthAmount, Creature, null);
+	}
+
+	private bool CanFinishStageTwoNukeAttack() =>
+		Creature.IsAlive && CombatManager.Instance.IsInProgress && Creature.CombatState?.IsLiveCombat() == true;
+
+	private static void LogStageTwoNukeVisualFailure(Exception exception) =>
+		GD.PushError($"[FBE][Dogma] Stage-two nuke animation failed; finishing gameplay fallback.\n{exception}");
+
+	private async Task StageTwoSpinAttack(IReadOnlyList<Creature> targets)
+	{
+		var impactSignals = Enumerable.Range(0, StageTwoSpinAttackRepeat)
+			.Select(_ => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously))
+			.ToArray();
+		var completedHits = 0;
+		Task? visualPlayback = null;
+
+		if (NCombatRoom.Instance?.GetCreatureNode(Creature)?.Visuals is DogmaVisuals visuals)
+		{
+			var target = targets.FirstOrDefault(candidate => candidate.IsAlive);
+			var targetNode = target == null ? null : NCombatRoom.Instance?.GetCreatureNode(target);
+			var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(StageTwoSpinAnimationTimeoutSeconds));
+			try
+			{
+				try
+				{
+					visualPlayback = visuals.PlayStageTwoRingAttackAsync(
+						targetNode,
+						hitIndex =>
+						{
+							if ((uint)hitIndex < (uint)impactSignals.Length)
+								impactSignals[hitIndex].TrySetResult(true);
+						},
+						timeout.Token);
+				}
+				catch (Exception exception)
+				{
+					LogStageTwoSpinVisualFailure(exception);
+				}
+
+				if (visualPlayback != null)
+				{
+					for (var hitIndex = 0; hitIndex < impactSignals.Length; hitIndex++)
+					{
+						await Task.WhenAny(impactSignals[hitIndex].Task, visualPlayback);
+						if (!impactSignals[hitIndex].Task.IsCompletedSuccessfully)
+							break;
+
+						// 伤害异常必须沿用游戏原生错误路径，不能被误判成动画故障后重复结算。
+						await ResolveStageTwoSpinHit();
+						completedHits++;
+					}
+
+					try
+					{
+						await visualPlayback;
+					}
+					catch (Exception exception)
+					{
+						// 动画、节点或超时故障只降级视觉；下方仍会补齐尚未结算的伤害。
+						LogStageTwoSpinVisualFailure(exception);
+					}
+				}
+			}
+			finally
+			{
+				timeout.Cancel();
+				timeout.Dispose();
+			}
+		}
+
+		while (completedHits < StageTwoSpinAttackRepeat && CanFinishStageTwoSpinAttack())
+		{
+			await ResolveStageTwoSpinHit();
+			completedHits++;
+		}
+	}
+
+	private async Task ResolveStageTwoSpinHit()
+	{
+		DogmaBattleAudio.PlayStageTwoSpinImpact();
+		await DamageCmd.Attack(StageTwoSpinAttackDamage).FromMonster(this).WithNoAttackerAnim().Execute(null);
+	}
+
+	private bool CanFinishStageTwoSpinAttack() =>
+		Creature.IsAlive && CombatManager.Instance.IsInProgress && Creature.CombatState?.IsLiveCombat() == true;
+
+	private static void LogStageTwoSpinVisualFailure(Exception exception) =>
+		GD.PushError($"[FBE][Dogma] Stage-two spin animation failed; finishing gameplay fallback.\n{exception}");
 
 	private async Task FeatherAttack(IReadOnlyList<Creature> targets)
 	{
 		var playback = PlayStageTwoFeatherAttackAnimation();
 		var animationStartedMsec = Time.GetTicksMsec();
 		await WaitUntilAnimationImpact(animationStartedMsec, FeatherAttackImpactTick);
-		await PowerCmd.Apply<FrailPower>(
-			new ThrowingPlayerChoiceContext(),
-			targets,
-			FeatherAttackFrailAmount,
-			Creature,
-			null);
 		await PowerCmd.Apply<SignalAddictionPower>(
 			new ThrowingPlayerChoiceContext(),
 			targets,

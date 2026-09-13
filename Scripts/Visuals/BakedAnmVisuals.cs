@@ -33,6 +33,8 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 	/// <summary>意图锚点的额外偏移，使用战斗场景坐标。</summary>
 	protected virtual Vector2 IntentOffset => Vector2.Zero;
 	protected IReadOnlyList<ShaderMaterial> LayerMaterials => _layerMaterials;
+	/// <summary>仅包含动画贴图的根节点；移动它不会带走意图、血条锚点或选择范围。</summary>
+	protected Node2D? VisualRoot => _visualRoot;
 
 	public override void _Ready()
 	{
@@ -102,13 +104,90 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 	/// <summary>播放单次时间线，结束后自动回到默认 Idle。</summary>
 	protected Task PlayOneShotAndReturnAsync(string timelinePath)
 	{
-		return PlayOneShotAsync(timelinePath, restoreIdle: true);
+		return TryPlayOneShotAsync(timelinePath, restoreIdle: true, out var playback)
+			? playback
+			: Task.CompletedTask;
 	}
 
 	/// <summary>播放单次时间线并停在最后一帧。</summary>
 	protected Task PlayOneShotAndHoldAsync(string timelinePath)
 	{
-		return PlayOneShotAsync(timelinePath, restoreIdle: false);
+		return TryPlayOneShotAsync(timelinePath, restoreIdle: false, out var playback)
+			? playback
+			: Task.CompletedTask;
+	}
+
+	/// <summary>尝试播放单次时间线，并允许调用方区分“播放结束”和“资源无法启动”。</summary>
+	protected bool TryPlayOneShotAsync(string timelinePath, bool restoreIdle, out Task playback)
+	{
+		if (!TryActivateTimeline(timelinePath))
+		{
+			playback = Task.CompletedTask;
+			return false;
+		}
+
+		_oneShotCompletion?.TrySetResult(false);
+		_isPlayingOneShot = true;
+		_restoreIdleAfterOneShot = restoreIdle;
+		_oneShotCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+		playback = _oneShotCompletion.Task;
+		return true;
+	}
+
+	/// <summary>切换到一条持续循环的时间线，直到其它时间线取代它。</summary>
+	protected bool TryPlayLoop(string timelinePath)
+	{
+		if (!TryActivateTimeline(timelinePath))
+			return false;
+
+		_oneShotCompletion?.TrySetResult(false);
+		_oneShotCompletion = null;
+		_isPlayingOneShot = false;
+		_restoreIdleAfterOneShot = false;
+		return true;
+	}
+
+	/// <summary>立即恢复当前形态的默认 Idle 时间线。</summary>
+	protected void RestoreIdleImmediately()
+	{
+		_oneShotCompletion?.TrySetResult(false);
+		_oneShotCompletion = null;
+		_isPlayingOneShot = false;
+		_restoreIdleAfterOneShot = false;
+		RestoreIdleTimeline();
+	}
+
+	/// <summary>取得当前时间线所有帧可见像素并集在画布全局坐标中的范围。</summary>
+	protected bool TryGetCurrentVisualGlobalBounds(out Rect2 globalBounds)
+	{
+		if (_timeline == null || _visualRoot == null || !GodotObject.IsInstanceValid(_visualRoot))
+		{
+			globalBounds = default;
+			return false;
+		}
+
+		var bounds = _timeline.Bounds;
+		var localPosition = new Vector2(
+			bounds.X - _timeline.OriginX + SpriteOffset.X,
+			bounds.Y - _timeline.OriginY + SpriteOffset.Y);
+		var localEnd = localPosition + new Vector2(bounds.Width, bounds.Height);
+		var corners = new[]
+		{
+			_visualRoot.ToGlobal(localPosition),
+			_visualRoot.ToGlobal(new Vector2(localEnd.X, localPosition.Y)),
+			_visualRoot.ToGlobal(localEnd),
+			_visualRoot.ToGlobal(new Vector2(localPosition.X, localEnd.Y)),
+		};
+		var minimum = corners[0];
+		var maximum = corners[0];
+		foreach (var corner in corners.Skip(1))
+		{
+			minimum = new Vector2(MathF.Min(minimum.X, corner.X), MathF.Min(minimum.Y, corner.Y));
+			maximum = new Vector2(MathF.Max(maximum.X, corner.X), MathF.Max(maximum.Y, corner.Y));
+		}
+
+		globalBounds = new Rect2(minimum, maximum - minimum);
+		return true;
 	}
 
 	/// <summary>仅隐藏动画贴图；意图、中心点和对话锚点保持可用。</summary>
@@ -116,18 +195,6 @@ public abstract partial class BakedAnmVisuals : NCreatureVisuals
 	{
 		if (_visualRoot != null)
 			_visualRoot.Visible = visible;
-	}
-
-	private Task PlayOneShotAsync(string timelinePath, bool restoreIdle)
-	{
-		if (!TryActivateTimeline(timelinePath))
-			return Task.CompletedTask;
-
-		_oneShotCompletion?.TrySetResult(false);
-		_isPlayingOneShot = true;
-		_restoreIdleAfterOneShot = restoreIdle;
-		_oneShotCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-		return _oneShotCompletion.Task;
 	}
 
 	private void LoadAndCreateVisuals()

@@ -1,0 +1,53 @@
+{
+  "schema": "FBE.BakedAnmTimeline/v1",
+  "fps": 30,
+  "frameCount": 12,
+  "canvasWidth": 320,
+  "canvasHeight": 320,
+  "originX": 160.0,
+  "originY": 176.0,
+  "bounds": {
+    "x": 64,
+    "y": 64,
+    "width": 192,
+    "height": 150
+  },
+  "events": [],
+  "soundEvents": [],
+  "layers": [
+    {
+      "layerId": 1,
+      "frames": [
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_000.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_001.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_002.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_003.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_004.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_005.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_006.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_007.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_008.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_009.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_010.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_01_011.png"
+      ]
+    },
+    {
+      "layerId": 0,
+      "frames": [
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_000.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_001.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_002.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_003.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_004.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_005.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_006.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_007.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_008.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_009.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_010.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_ring_loop/layer_00_011.png"
+      ]
+    }
+  ]
+}

@@ -20,11 +20,17 @@ internal static class DogmaBattleAudio
 	private const string BrimstoneLaserPath = "res://FBE/audio/Dogma/BrimstoneLaser.wav";
 	private const string FeatherAttackPath = "res://FBE/audio/Dogma/FeatherAttack.wav";
 	private const string ClickerStaticPath = "res://FBE/audio/Dogma/ClickerStatic.wav";
+	private const string StageTwoSpinLoopKey = "fbe.dogma.stage_two_spin";
+	private const string StageTwoSpinPreparePath = "res://FBE/audio/Dogma/Phase2PrepareToSpin.wav";
+	private const string StageTwoSpinLoopPath = "res://FBE/audio/Dogma/Phase2SpinningLoop.wav";
+	private const string StageTwoSpinImpactPath = "res://FBE/audio/Dogma/ThumbsDown.wav";
 	private const string DeathStaticLoopKey = "fbe.dogma.stage_two_death_static";
 	private const string DeathStaticPath = "res://FBE/audio/Dogma/Static.ogg";
 	private const string DeathJinglePath = "res://FBE/audio/Dogma/StaticBossLightV2Jingle.ogg";
 	private const string StageTwoTransformPath = "res://FBE/audio/Dogma/AngelTransform.wav";
 	private const string StageTwoTransformEndPath = "res://FBE/audio/Dogma/AngelTransformEnd.wav";
+	private const string StageTwoLightAppearPath = "res://FBE/audio/Dogma/Phase2LightAppear.wav";
+	private const float StageTwoWingFlapDelaySeconds = 2f / 30f;
 	private static readonly string[] StageOneTransitionStartPaths =
 	[
 		"res://FBE/audio/Dogma/DeathBurstSmall1.wav",
@@ -46,6 +52,24 @@ internal static class DogmaBattleAudio
 	[
 		"res://FBE/audio/Dogma/Scream1.wav",
 		"res://FBE/audio/Dogma/Scream2.wav",
+	];
+	private static readonly string[] StageTwoSpinAttackPaths =
+	[
+		"res://FBE/audio/Dogma/Phase2SpinAttack1.wav",
+		"res://FBE/audio/Dogma/Phase2SpinAttack2.wav",
+		"res://FBE/audio/Dogma/Phase2SpinAttack3.wav",
+	];
+	private static readonly string[] StageTwoLightRayFirePaths =
+	[
+		"res://FBE/audio/Dogma/Phase2LightRayFire1.wav",
+		"res://FBE/audio/Dogma/Phase2LightRayFire2.wav",
+		"res://FBE/audio/Dogma/Phase2LightRayFire3.wav",
+	];
+	private static readonly string[] StageTwoWingFlapPaths =
+	[
+		"res://FBE/audio/Dogma/Phase2WingFlap1.wav",
+		"res://FBE/audio/Dogma/Phase2WingFlap2.wav",
+		"res://FBE/audio/Dogma/Phase2WingFlap3.wav",
 	];
 
 	private static bool _active;
@@ -109,6 +133,30 @@ internal static class DogmaBattleAudio
 	/// <summary>二阶段复活主体完成显现时的收尾音效。</summary>
 	public static void PlayStageTwoTransformEnd() => PlayOneShotWhileActive(StageTwoTransformEndPath);
 
+	/// <summary>NukeStart 第 7 tick 生成光球时播放原作的 Light Appear。</summary>
+	public static void PlayStageTwoLightAppear() => PlayOneShotWhileActive(StageTwoLightAppearPath);
+
+	/// <summary>光球开始 Fizzle 时，从原作启用的 Light Ray Fire B 组三个变体中随机播放一个。</summary>
+	public static void PlayStageTwoLightRayFire()
+	{
+		if (_active)
+			FbeAudio.PlayRandom(StageTwoLightRayFirePaths);
+	}
+
+	/// <summary>Idle 第 10 tick 调用，并复刻原作 frameDelay=2 后随机播放三个翅膀样本之一。</summary>
+	public static void PlayStageTwoWingFlap()
+	{
+		if (!_active)
+			return;
+
+		FbeAudio.PlayRandom(StageTwoWingFlapPaths, new AudioPlaybackOptions
+		{
+			Volume = 1f,
+			Pitch = 1f,
+			DelaySeconds = StageTwoWingFlapDelaySeconds,
+		});
+	}
+
 	/// <summary>Godhead 每一发射出时随机播放一段泪弹音效。</summary>
 	public static void PlayGodheadTear()
 	{
@@ -125,6 +173,52 @@ internal static class DogmaBattleAudio
 
 	/// <summary>二阶段羽毛攻击的 Sound Trigger 音效。</summary>
 	public static void PlayFeatherAttack() => PlayOneShotWhileActive(FeatherAttackPath);
+
+	/// <summary>RingStart 第 0 帧播放准备音，并按探针报告启动较明显的第一段旋转底噪。</summary>
+	public static void StartStageTwoSpinAudio()
+	{
+		if (!_active)
+			return;
+
+		FbeAudio.PlayOneShot(StageTwoSpinPreparePath);
+		FbeAudio.PlayLoop(StageTwoSpinLoopPath, new AudioLoopOptions
+		{
+			LoopKey = StageTwoSpinLoopKey,
+			Volume = 0.158f,
+			Pitch = 0.946f,
+			RestartIfAlreadyPlaying = true,
+		});
+	}
+
+	/// <summary>进入 RingLoop 后切换为报告中持续出现的低音量、高音调旋转底噪。</summary>
+	public static void EnterStageTwoSpinLoop()
+	{
+		if (!_active)
+			return;
+
+		FbeAudio.PlayLoop(StageTwoSpinLoopPath, new AudioLoopOptions
+		{
+			LoopKey = StageTwoSpinLoopKey,
+			Volume = 0.016f,
+			Pitch = 1.3f,
+			RestartIfAlreadyPlaying = true,
+		});
+	}
+
+	/// <summary>每次穿过玩家时，同时播放随机主攻击声与 Thumbs Down 判定声。</summary>
+	public static void PlayStageTwoSpinImpact()
+	{
+		if (!_active)
+			return;
+
+		FbeAudio.PlayRandom(StageTwoSpinAttackPaths);
+		FbeAudio.PlayOneShot(StageTwoSpinImpactPath);
+	}
+
+	public static void StopStageTwoSpinAudio()
+	{
+		FbeAudio.StopLoop(StageTwoSpinLoopKey);
+	}
 
 	/// <summary>信号成瘾在玩家回合开始时播放的电视杂音。</summary>
 	public static void PlayClickerStatic() => PlayOneShotWhileActive(ClickerStaticPath);
@@ -194,6 +288,7 @@ internal static class DogmaBattleAudio
 	{
 		UnregisterCleanup();
 		FbeAudio.StopLoop(ThemeLoopKey);
+		FbeAudio.StopLoop(StageTwoSpinLoopKey);
 		FbeAudio.StopLoop(DeathStaticLoopKey);
 
 		if (_gameBgmSuppressed)

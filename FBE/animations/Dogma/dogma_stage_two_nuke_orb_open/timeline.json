@@ -1,0 +1,76 @@
+{
+  "schema": "FBE.BakedAnmTimeline/v1",
+  "fps": 30,
+  "frameCount": 14,
+  "canvasWidth": 320,
+  "canvasHeight": 320,
+  "originX": 160.0,
+  "originY": 176.0,
+  "bounds": {
+    "x": 115,
+    "y": 103,
+    "width": 91,
+    "height": 119
+  },
+  "events": [],
+  "soundEvents": [],
+  "layers": [
+    {
+      "layerId": 1,
+      "frames": [
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_000.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_001.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_002.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_003.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_004.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_005.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_006.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_007.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_008.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_009.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_010.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_011.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_012.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_01_013.png"
+      ]
+    },
+    {
+      "layerId": 0,
+      "frames": [
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_000.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_001.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_002.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_003.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_004.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_005.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_006.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_007.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_008.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_009.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_010.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_011.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_012.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_00_013.png"
+      ]
+    },
+    {
+      "layerId": 2,
+      "frames": [
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_000.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_001.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_002.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_003.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_004.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_005.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_006.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_007.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_008.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_009.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_010.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_011.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_012.png",
+        "res://FBE/animations/Dogma/dogma_stage_two_nuke_orb_open/layer_02_013.png"
+      ]
+    }
+  ]
+}

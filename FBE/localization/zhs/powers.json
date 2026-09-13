@@ -18,7 +18,7 @@
 	"FBE_POWER_STATIC_DISCHARGE_POWER.title": "静电释放",
 	"FBE_POWER_STATIC_DISCHARGE_POWER.smartDescription": "每当你被攻击时，[gold]生成[/gold]{Amount}个[gold]闪电[/gold]充能球。",
 	"FBE_POWER_SIGNAL_SOURCE_POWER.title": "信号源",
-	"FBE_POWER_SIGNAL_SOURCE_POWER.smartDescription": "[gold]教条的电视[/gold]代替[gold]教条[/gold]承担伤害。\n[gold]教条[/gold]免疫即死效果。\n[gold]教条的电视[/gold]死亡时，[gold]教条[/gold]立刻死亡。",
+	"FBE_POWER_SIGNAL_SOURCE_POWER.smartDescription": "[gold]教条的电视[/gold]代替[gold]教条[/gold]承担伤害。\n[gold]教条的电视[/gold]死亡时，[gold]教条[/gold]立刻死亡。",
 	"FBE_POWER_DOGMA_POWER.title": "教条",
 	"FBE_POWER_DOGMA_POWER.smartDescription": "死亡时，在下个回合以[blue]300[/blue]点基础生命复活，并变得更强。",
 	"FBE_POWER_DOGMA_STRENGTH_POWER.title": "教条力量",
