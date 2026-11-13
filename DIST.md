@@ -93,6 +93,12 @@ E:\STS\STS2\BuildTools\JmcModLib\JmcModLib.Dispatch.targets
 
 见 DEV.md
 
+构建命令可以附加 `--no-deploy`，参数可放在版本目标之前或之后。隔离模式会将完整发布包写入系统临时目录中的唯一暂存目录，并绕过“游戏正在运行”检查；普通构建仍保留该保护。例如：
+
+```powershell
+.\build all --no-deploy
+```
+
 ## 6. 两种构建目标
 
 项目主要使用两个 MSBuild Target。

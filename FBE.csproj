@@ -45,6 +45,7 @@
 
         <!-- 旧部署流程默认关闭。需要旧行为时可以显式传 -p:DeployMod=true。 -->
         <DeployMod Condition="'$(DeployMod)' == ''">false</DeployMod>
+        <IsolatedBuild Condition="'$(IsolatedBuild)' == ''">false</IsolatedBuild>
 
         <!-- 内部开关：通常不需要手动传。 -->
         <CollectRuntime Condition="'$(CollectRuntime)' == ''">false</CollectRuntime>
@@ -149,7 +150,7 @@
 
     <Target Name="CheckProcessBeforeBuild"
             BeforeTargets="PrepareForBuild;CurrentVersion;AllVersion"
-            Condition="'$(DesignTimeBuild)' != 'true' and '$(IsInnerGodotExport)' != 'true'">
+            Condition="'$(DesignTimeBuild)' != 'true' and '$(IsInnerGodotExport)' != 'true' and '$(IsolatedBuild)' != 'true'">
         <Exec
                 Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;if (Get-Process -Name '$(BlockBuildIfProcessRunning)' -ErrorAction SilentlyContinue) { exit 1 } else { exit 0 }&quot;"
                 IgnoreExitCode="true">
@@ -159,6 +160,13 @@
         <Error
                 Condition="'$(_ProcessCheckExitCode)' != '0'"
                 Text="检测到进程 $(BlockBuildIfProcessRunning).exe 正在运行，已中止构建。请先关闭游戏后再重新 build。"/>
+    </Target>
+
+    <Target Name="ValidateIsolatedBuild"
+            BeforeTargets="PrepareForBuild;CurrentVersion;AllVersion"
+            Condition="'$(DesignTimeBuild)' != 'true' and '$(IsInnerGodotExport)' != 'true' and '$(IsolatedBuild)' == 'true'">
+        <Error Condition="'$(DispatchPublishDir)' == '$(ModDeployDir)'"
+               Text="隔离构建的 DispatchPublishDir 不能指向游戏 mods 目录。"/>
     </Target>
 
     <Target Name="PrintSts2BuildContext"
