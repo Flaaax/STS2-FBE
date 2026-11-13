@@ -8,9 +8,9 @@
 当前目标版本：
 
 - `0.107.1`：稳定版
-- `0.111.0`：beta 版 / 当前主要开发版
+- `0.113.0`：beta 版 / 当前主要开发版
 
-版本号在项目中应始终写完整，例如 `0.107.1`、`0.111.0`。不要使用 `107`、`111` 这种简称。
+版本号在项目中应始终写完整，例如 `0.107.1`、`0.113.0`。不要使用 `107`、`113` 这种简称。
 
 ---
 
@@ -29,7 +29,7 @@ FBE/
   runtimes/
     0.107.1/
       FBE.Runtime.dll
-    0.111.0/
+    0.113.0/
       FBE.Runtime.dll
 ```
 
@@ -45,7 +45,8 @@ Dispatch Bootstrap 会读取当前游戏版本，然后根据 `FBE.dispatch.json
 
 ```text
 游戏版本 0.107.1 -> runtimes/0.107.1/FBE.Runtime.dll
-游戏版本 0.111.0 -> runtimes/0.111.0/FBE.Runtime.dll
+游戏版本 0.113.0 -> runtimes/0.113.0/FBE.Runtime.dll
+游戏版本 0.114.0 及更高版本 -> runtimes/0.113.0/FBE.Runtime.dll（回退策略）
 ```
 
 这个方案的核心收益是：
@@ -67,7 +68,7 @@ Dispatch Bootstrap 会读取当前游戏版本，然后根据 `FBE.dispatch.json
 
 ```text
 E:\STS\STS2\STS2 binary\0.107.1\data_sts2_windows_x86_64\
-E:\STS\STS2\STS2 binary\0.111.0\data_sts2_windows_x86_64\
+E:\STS\STS2\STS2 binary\0.113.0\data_sts2_windows_x86_64\
 ```
 
 至少需要包含：
@@ -110,14 +111,14 @@ E:\STS\STS2\BuildTools\JmcModLib\JmcModLib.Dispatch.targets
 示例：
 
 ```powershell
-dotnet build -t:CurrentVersion -c "Release 0.111.0"
+dotnet build -t:CurrentVersion -c "Release 0.113.0"
 ```
 
 行为：
 
-1. 根据 `Release 0.111.0` 解析出 `Sts2GameVersion=0.111.0`。
-2. 使用 `0.111.0` 的游戏 DLL 编译 Runtime。
-3. 输出 `runtimes/0.111.0/FBE.Runtime.dll`。
+1. 根据 `Release 0.113.0` 解析出 `Sts2GameVersion=0.113.0`。
+2. 使用 `0.113.0` 的游戏 DLL 编译 Runtime。
+3. 输出 `runtimes/0.113.0/FBE.Runtime.dll`。
 4. 生成 Dispatch Bootstrap：`FBE.dll`。
 5. 生成单版本 `FBE.dispatch.json`。
 6. 导出 `FBE.pck`。
@@ -132,7 +133,7 @@ dotnet build -t:CurrentVersion -c "Release 0.111.0"
 示例：
 
 ```powershell
-dotnet build -t:AllVersion -c "Release 0.111.0"
+dotnet build -t:AllVersion -c "Release 0.113.0"
 ```
 
 行为：
@@ -161,9 +162,9 @@ dotnet build -t:AllVersion -c "Release 0.111.0"
         <MaxGameVersionExclusive>0.108.0</MaxGameVersionExclusive>
     </Sts2SupportedVersion>
 
-    <Sts2SupportedVersion Include="0.111.0">
-        <Configuration>Release 0.111.0</Configuration>
-        <MaxGameVersionExclusive>0.112.0</MaxGameVersionExclusive>
+    <Sts2SupportedVersion Include="0.113.0">
+        <Configuration>Release 0.113.0</Configuration>
+        <MaxGameVersionExclusive>0.114.0</MaxGameVersionExclusive>
     </Sts2SupportedVersion>
 </ItemGroup>
 ```
@@ -211,7 +212,7 @@ Runtime 路径：runtimes/0.107.1/FBE.Runtime.dll
 
 ```text
 0.107.1（稳定版） -> STS2_Stable
-0.111.0（Beta 版） -> STS2_Beta
+0.113.0（Beta 版） -> STS2_Beta
 ```
 
 代码中应这样写：
@@ -371,7 +372,7 @@ set "LATEST_VERSION=0.109.0"
 .\build
 ```
 
-如果功能只改了 `0.111.0` 分支，不需要立刻修 `0.107.1`。
+如果功能只改了 `0.113.0` 分支，不需要立刻修 `0.107.1`。
 
 ### 14.2 修稳定版兼容时
 
@@ -397,5 +398,5 @@ mods/FBE/FBE.dispatch.json
 mods/FBE/FBE.json
 mods/FBE/FBE.pck
 mods/FBE/runtimes/0.107.1/FBE.Runtime.dll
-mods/FBE/runtimes/0.111.0/FBE.Runtime.dll
+mods/FBE/runtimes/0.113.0/FBE.Runtime.dll
 ```

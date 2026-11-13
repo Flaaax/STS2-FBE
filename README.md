@@ -1,4 +1,4 @@
-Suppoorted game version: **0.111.0**, **0.107.1**
+Supported game version: **0.113.0**, **0.107.1**
 
 Find the mod here: [FBE](https://steamcommunity.com/sharedfiles/filedetails/?id=3758477067)
 

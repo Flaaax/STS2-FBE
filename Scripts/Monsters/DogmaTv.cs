@@ -57,6 +57,9 @@ public sealed class DogmaTv : ModMonsterTemplate
 	}
 
 	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,
+#if STS2_Beta
+		CardModel? source,
+#endif
 		bool wasRemovalPrevented, float deathAnimLength)
 	{
 		if (creature != Creature || wasRemovalPrevented)

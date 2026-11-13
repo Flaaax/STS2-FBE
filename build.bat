@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 
 rem ===== Configure latest supported STS2 version here =====
-set "LATEST_VERSION=0.111.0"
+set "LATEST_VERSION=0.113.0"
 set "BUILD_TARGET=latest"
 set "BUILD_TARGET_SET=0"
 set "NO_DEPLOY=0"
@@ -82,7 +82,7 @@ echo   build all
 echo     Build all supported versions.
 echo.
 echo   build 0.107.1
-echo   build 0.111.0
+echo   build 0.113.0
 echo     Build specified STS2 version.
 echo.
 echo   build latest

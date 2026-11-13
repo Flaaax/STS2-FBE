@@ -22,6 +22,9 @@ public sealed class DogmaPower : FBEPowerModel
 	protected override object InitInternalData() => new Data();
 
 	public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature,
+#if STS2_Beta
+		CardModel? source,
+#endif
 		bool wasRemovalPrevented, float deathAnimLength)
 	{
 		var data = GetInternalData<Data>();

@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Random;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 
 namespace FBE.Scripts.Utils;
@@ -42,7 +43,11 @@ public static class VakuuTakeover
 		await Cmd.Wait(0.5f);
 
 		var cardsPlayed = 0;
+#if STS2_Stable
 		using (CardSelectCmd.PushSelector(new VakuuCardSelector()))
+#else
+		using (RunManager.Instance.CardSelectorStack.PushSelector(player, new VakuuCardSelector()))
+#endif
 		{
 			var startTurn = player.PlayerCombatState!.TurnNumber;
 			for (; cardsPlayed < MaxCardsToPlay; cardsPlayed++)

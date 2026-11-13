@@ -39,7 +39,7 @@ public sealed class KeepingAHandPower : FBEPowerModel
                 return Task.CompletedTask;
             }
         
-            player.RunState.Rng.Shuffle.Shuffle(cards);
+            ShuffleCards(cards, player.RunState.Rng.Shuffle);
             // 从大到小排序
             var sortedCards = cards
                 .OrderByDescending(GetEffectiveEnergy)
@@ -64,6 +64,15 @@ public sealed class KeepingAHandPower : FBEPowerModel
         catch (Exception exception)
         {
             return Task.FromException(exception);
+        }
+    }
+
+    private static void ShuffleCards<T>(IList<T> cards, Rng rng)
+    {
+        for (var index = cards.Count - 1; index > 0; index--)
+        {
+            var swapIndex = rng.NextInt(index + 1);
+            (cards[index], cards[swapIndex]) = (cards[swapIndex], cards[index]);
         }
     }
 }

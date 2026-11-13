@@ -17,7 +17,12 @@ public class DarkBumMonster : ModMonsterTemplate
 
 	public override int MaxInitialHp => 9999;
 
+#if STS2_Stable
 	public override bool IsHealthBarVisible => false;
+#else
+	// 0.113.0 将生命条可见性合并到了静态交互性设置中。
+	public override bool IsInteractable => false;
+#endif
 	
 	protected override NCreatureVisuals TryCreateCreatureVisuals()
 	{

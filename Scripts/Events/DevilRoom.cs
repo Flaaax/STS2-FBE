@@ -224,7 +224,11 @@ public sealed class DevilRoom : FBEEventModel
 					new ThrowingPlayerChoiceContext(),
 					Owner!.Creature,
 					amount,
+#if STS2_Stable
 					isFromCard: false
+#else
+					cardSource: null
+#endif
 				);
 			},
 
@@ -282,7 +286,7 @@ public sealed class DevilRoom : FBEEventModel
 				if (item != null) await CardCmd.TransformToRandom(item, Rng, CardPreviewStyle.EventLayout);
 			}, [HoverTipFactory.Static(StaticHoverTip.Transform)]),
 			Goods.Relic1 => (
-				async () => { await RelicCmd.Obtain(RelicFactory.PullNextRelicFromFront(Owner!).ToMutable(), Owner!); },
+				async () => { await RelicCmd.Obtain(RelicFactory.PullNextRelicFromFront(Owner!, Rng).ToMutable(), Owner!); },
 				[]),
 			Goods.RareCard => (async () =>
 			{
@@ -292,8 +296,8 @@ public sealed class DevilRoom : FBEEventModel
 			}, []),
 			Goods.Relic2 => (async () =>
 			{
-				await RelicCmd.Obtain(RelicFactory.PullNextRelicFromFront(Owner!).ToMutable(), Owner!);
-				await RelicCmd.Obtain(RelicFactory.PullNextRelicFromFront(Owner!).ToMutable(), Owner!);
+				await RelicCmd.Obtain(RelicFactory.PullNextRelicFromFront(Owner!, Rng).ToMutable(), Owner!);
+				await RelicCmd.Obtain(RelicFactory.PullNextRelicFromFront(Owner!, Rng).ToMutable(), Owner!);
 			}, []),
 			_ => throw new ArgumentOutOfRangeException(nameof(good), good, null)
 		};

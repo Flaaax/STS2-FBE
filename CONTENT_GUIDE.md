@@ -10,7 +10,7 @@
 - 游戏内容文本使用原生本地化表。FBE 当前的目录约定为 `FBE/localization/zhs/<table>.json` 与 `FBE/localization/eng/<table>.json`，新增内容应同时提供中英文键。不要删除本地化文件中的注释，除非用户直接要求你这么做。
 - 新增内容的英文名称应保持简短，优先使用能准确表达概念的短名称，不要把完整中文名逐词扩写成冗长英文。
 - 自定义资源放在 `FBE/images/`、`FBE/audio/` 等 PCK 资源目录中，代码使用 `res://FBE/...` 路径。只填写实际需要覆盖的资源，未覆盖部分保留原版行为。
-- 如果不确定某项 RitsuLib API 是否存在、在两个目标版本间是否兼容，先检查项目实际引用的包版本、本地 RitsuLib 源码及 `STS2 source/` 的 `0.107.1`、`0.111.0` 分支；无法确认时退回原版模型能力，并用 `STS2_Stable` / `STS2_Beta` 隔离 ABI 差异。
+- 如果不确定某项 RitsuLib API 是否存在、在两个目标版本间是否兼容，先检查项目实际引用的包版本、本地 RitsuLib 源码及 `STS2 source/` 的 `0.107.1`、`0.113.0` 分支；无法确认时退回原版模型能力，并用 `STS2_Stable` / `STS2_Beta` 隔离 ABI 差异。
 - RitsuLib 的本地源码位于 [`../Thirdparty Mods/STS2-RitsuLib-main/`](../Thirdparty%20Mods/STS2-RitsuLib-main/)；使用其 API 前优先查阅该目录下的 `src/` 与 `docs/`。常用入口包括 `ModRelicTemplate`、`ModCardTemplate` 与 `ModPowerTemplate`。
 - FBE 自带音效优先使用现有的 `FBE.Scripts.Utils.AudioHelper`：短音效调用 `AudioHelper.Play("res://FBE/audio/example.ogg")`，循环音效调用 `AudioHelper.PlayLoop(...)`，结束循环时调用 `AudioHelper.StopLoop(...)`。
 - 所有内容必须支持联机。涉及随机数、玩家选择、状态修改和异步命令时，应使用游戏提供的同步上下文、RNG 与命令系统，谨慎处理联机同步。

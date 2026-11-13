@@ -157,6 +157,9 @@ public sealed class Guile : ModMonsterTemplate
 	public override Task AfterDeath(
 		PlayerChoiceContext choiceContext,
 		Creature creature,
+#if STS2_Beta
+		CardModel? source,
+#endif
 		bool wasRemovalPrevented,
 		float deathAnimLength)
 	{

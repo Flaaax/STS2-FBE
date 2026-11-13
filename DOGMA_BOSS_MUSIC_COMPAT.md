@@ -64,7 +64,7 @@ Guile 与 Dogma 都调用了 `NAudioManager.SetBgmVol(0f)`，但它们的房间�
 - `Scripts/Monsters/GuileBattleAudio.cs`
   - 与 Dogma 相同的全局静音调用，证明调用本身并非充分条件。
 
-### 原版游戏（`STS2 source` 的 `0.111.0` 分支）
+### 原版游戏（`STS2 source` 的 `0.113.0` 分支）
 
 - `src/Core/Nodes/Audio/NRunMusicController.cs`
   - `UpdateMusic()`、`UpdateTrack()`、`UpdateAmbience()`：原版按房间状态更新音乐；

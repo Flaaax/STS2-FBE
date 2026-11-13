@@ -27,7 +27,11 @@ class TopHat : FBERelicModel
     public override RelicRarity Rarity => RelicRarity.Uncommon;
 	protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<TheBomb>()];
 
+#if STS2_Stable
     public override bool IsAllowed(IRunState runState) => IsBeforeAct3TreasureChest(runState);
+#else
+    protected override bool IsAllowedInternal(IRunState runState) => !IsLateInAct3(runState);
+#endif
 
     public override bool TryModifyCardRewardOptions(Player player, List<CardCreationResult> options,
         CardCreationOptions creationOptions)
